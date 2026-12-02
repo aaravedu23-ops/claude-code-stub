@@ -13,7 +13,13 @@ export type TxnRowData = {
   card?: { nickname: string; last4: string } | null;
   refundedTotal?: number;
   hasReceipt?: boolean;
+  /** "statement", "manual" or "receipt". Shown as a small label when present. */
+  source?: string;
+  /** Looks like the same entry was added twice. */
+  possibleDuplicate?: boolean;
 };
+
+const SOURCE_LABEL: Record<string, string> = { statement: "Statement", manual: "By hand", receipt: "Receipt" };
 
 export function TxnRow({ t, className }: { t: TxnRowData; className?: string }) {
   const refund = t.kind === "refund";
@@ -42,7 +48,13 @@ export function TxnRow({ t, className }: { t: TxnRowData; className?: string }) 
               <span className="num">{t.card.last4}</span>
             </span>
           ) : null}
+          {t.source && SOURCE_LABEL[t.source] ? <span className="shrink-0">{SOURCE_LABEL[t.source]}</span> : null}
         </p>
+        {t.possibleDuplicate ? (
+          <p className="mt-1 w-fit rounded-md bg-warn-wash px-1.5 py-0.5 text-[0.7rem] text-warn">
+            Possible duplicate: same amount added another way within 5 days
+          </p>
+        ) : null}
       </div>
       <div className="shrink-0 text-right">
         <p className={cn("num text-sm font-medium", refund && "text-refund")}>

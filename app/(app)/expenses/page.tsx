@@ -9,7 +9,7 @@ import { TxnList } from "@/components/stub/txn-list";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { dayLabel, money, monthLabel, parseMonthKey } from "@/lib/format";
-import { listMonthTxns, type ListedTxn } from "@/lib/queries";
+import { findPossibleDuplicates, listMonthTxns, type ListedTxn } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Expenses" };
@@ -20,10 +20,19 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const user = await requireUser();
   const sp = await searchParams;
   const month = parseMonthKey(str(sp.month));
-  const filters = { q: str(sp.q), categoryId: str(sp.category), cardId: str(sp.card), kind: str(sp.kind) };
+  const show = str(sp.show);
+  const sort = str(sp.sort) === "amount" ? "amount" : undefined;
+  const filters = {
+    q: str(sp.q),
+    categoryId: str(sp.category),
+    cardId: str(sp.card),
+    kind: str(sp.kind),
+    source: show && show !== "dupes" ? show : undefined,
+  };
 
-  const [txns, categories, cards] = await Promise.all([
+  const [listed, dupes, categories, cards] = await Promise.all([
     listMonthTxns(user.id, month, filters),
+    findPossibleDuplicates(user.id, month),
     prisma.category.findMany({
       where: { userId: user.id, archived: false },
       orderBy: { createdAt: "asc" },
@@ -35,6 +44,13 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       select: { id: true, nickname: true, issuer: true, network: true, last4: true, color: true, holderName: true, expMonth: true, expYear: true },
     }),
   ]);
+
+  // Mark likely double entries, and narrow to them when asked.
+  let txns = listed.map((t) => (dupes.has(t.edit.id) ? { ...t, row: { ...t.row, possibleDuplicate: true } } : t));
+  if (show === "dupes") txns = txns.filter((t) => t.row.possibleDuplicate);
+  if (sort === "amount") txns = [...txns].sort((a, b) => b.edit.amount - a.edit.amount);
+  const monthDupes = listed.filter((t) => dupes.has(t.edit.id)).length;
+  const anyFilter = Object.values(filters).some(Boolean) || !!show;
 
   const spent = txns.filter((t) => t.edit.kind === "purchase").reduce((s, t) => s + t.edit.amount, 0);
   const back = txns.filter((t) => t.edit.kind === "refund").reduce((s, t) => s + t.edit.amount, 0);
@@ -68,7 +84,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
         <MonthSwitcher
           month={month}
           basePath="/expenses"
-          params={{ q: filters.q, category: filters.categoryId, card: filters.cardId, kind: filters.kind }}
+          params={{ q: filters.q, category: filters.categoryId, card: filters.cardId, kind: filters.kind, show, sort }}
         />
       </PageHeader>
 
@@ -76,19 +92,36 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
         <ExpenseFilters categories={categories} cards={cards} />
       </Suspense>
 
+      {monthDupes > 0 && show !== "dupes" ? (
+        <p className="mb-6 rounded-xl border border-warn/20 bg-warn-wash px-4 py-3 text-sm text-warn">
+          {monthDupes} {monthDupes === 1 ? "entry looks" : "entries look"} like {monthDupes === 1 ? "it was" : "they were"} added twice
+          (for example by hand and again from a statement), which makes the month&apos;s total too high.{" "}
+          <Link
+            href={`/expenses?${new URLSearchParams({ ...(str(sp.month) ? { month: str(sp.month)! } : {}), show: "dupes" }).toString()}`}
+            className="font-medium underline underline-offset-2"
+          >
+            Review them
+          </Link>
+        </p>
+      ) : null}
+
       {txns.length === 0 ? (
         <Panel>
           <div className="py-10 text-center">
             <p className="font-medium">
-              {Object.values(filters).some(Boolean) ? "Nothing matches these filters." : `No expenses in ${monthLabel(month)} yet.`}
+              {anyFilter ? "Nothing matches these filters." : `No expenses in ${monthLabel(month)} yet.`}
             </p>
             <p className="mt-1 text-sm text-muted-foreground">
-              {Object.values(filters).some(Boolean)
+              {anyFilter
                 ? "Try another month or clear the filters."
                 : "Scan a receipt, add one by hand, or import a bank statement and it will show up here."}
             </p>
           </div>
         </Panel>
+      ) : sort === "amount" ? (
+        <div className="rounded-2xl border bg-card px-4 shadow-raise md:px-5">
+          <TxnList txns={txns} />
+        </div>
       ) : (
         <div className="flex flex-col gap-6">
           {[...days.entries()].map(([day, list]) => {

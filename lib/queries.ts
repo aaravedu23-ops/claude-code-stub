@@ -30,12 +30,47 @@ async function loadTxns(where: Prisma.TransactionWhereInput, take?: number) {
       categoryId: true,
       cardId: true,
       originalId: true,
+      source: true,
       ...txnInclude,
     },
   });
 }
 
 export type ListedTxn = { row: TxnRowData; edit: EditableTxn };
+
+/** Where an entry came from. */
+export const SOURCES = ["statement", "manual", "receipt"];
+
+/** Days apart two entries can be and still look like the same purchase entered twice. */
+const DUPLICATE_DAYS = 5;
+
+/**
+ * Entries in a month that look like the same purchase or return entered twice: same kind and amount,
+ * dates within a few days, but from different places (say, once by hand and once from a statement).
+ * Two identical charges from the same statement are left alone, since those are usually real.
+ */
+export async function findPossibleDuplicates(userId: string, start: Date): Promise<Set<string>> {
+  const { from, to } = monthRange(start);
+  const pad = DUPLICATE_DAYS * 86400000;
+  const rows = await prisma.transaction.findMany({
+    where: { userId, date: { gte: new Date(from.getTime() - pad), lt: new Date(to.getTime() + pad) } },
+    select: { id: true, kind: true, amount: true, date: true, source: true },
+    orderBy: { date: "asc" },
+  });
+  const dupes = new Set<string>();
+  for (let i = 0; i < rows.length; i++) {
+    for (let j = i + 1; j < rows.length; j++) {
+      const a = rows[i];
+      const b = rows[j];
+      if (b.date.getTime() - a.date.getTime() > pad) break;
+      if (a.kind === b.kind && a.amount === b.amount && a.source !== b.source) {
+        dupes.add(a.id);
+        dupes.add(b.id);
+      }
+    }
+  }
+  return dupes;
+}
 
 function toListed(t: LoadedTxn, hasReceipt: boolean): ListedTxn {
   const refundedTotal = t.refunds.reduce((s, r) => s + r.amount, 0);
@@ -56,6 +91,7 @@ function toListed(t: LoadedTxn, hasReceipt: boolean): ListedTxn {
       card: t.card,
       refundedTotal,
       hasReceipt,
+      source: t.source,
     },
     edit: {
       id: t.id,
@@ -88,7 +124,7 @@ async function withReceiptFlags(txns: LoadedTxn[]) {
 export async function listMonthTxns(
   userId: string,
   start: Date,
-  filters: { categoryId?: string; cardId?: string; kind?: string; q?: string } = {},
+  filters: { categoryId?: string; cardId?: string; kind?: string; q?: string; source?: string } = {},
   take?: number,
 ) {
   const { from, to } = monthRange(start);
@@ -99,6 +135,7 @@ export async function listMonthTxns(
       ...(filters.categoryId ? { categoryId: filters.categoryId === "none" ? null : filters.categoryId } : {}),
       ...(filters.cardId ? { cardId: filters.cardId === "none" ? null : filters.cardId } : {}),
       ...(filters.kind === "purchase" || filters.kind === "refund" ? { kind: filters.kind } : {}),
+      ...(filters.source && SOURCES.includes(filters.source) ? { source: filters.source } : {}),
       ...(filters.q ? {
             OR: [
               { merchant: { contains: filters.q, mode: "insensitive" as const } },

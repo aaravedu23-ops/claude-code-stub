@@ -31,7 +31,7 @@ export function ExpenseFilters({ categories, cards }: { categories: CategoryOpti
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [q]);
 
-  const active = ["q", "category", "card", "kind"].some((k) => params.get(k));
+  const active = ["q", "category", "card", "kind", "show", "sort"].some((k) => params.get(k));
 
   return (
     <div className={cn("mb-6 flex flex-col gap-2 transition-opacity sm:flex-row sm:flex-wrap", pending && "opacity-70")}>
@@ -45,7 +45,7 @@ export function ExpenseFilters({ categories, cards }: { categories: CategoryOpti
           onChange={(e) => setQ(e.target.value)}
         />
       </div>
-      <NativeSelect value={params.get("category") ?? ""} onChange={(v) => set("category", v)} className="sm:w-48">
+      <NativeSelect aria-label="Category" value={params.get("category") ?? ""} onChange={(v) => set("category", v)} className="sm:w-48">
         <option value="">All categories</option>
         {categories.map((c) => (
           <option key={c.id} value={c.id}>
@@ -54,7 +54,7 @@ export function ExpenseFilters({ categories, cards }: { categories: CategoryOpti
         ))}
         <option value="none">Uncategorized</option>
       </NativeSelect>
-      <NativeSelect value={params.get("card") ?? ""} onChange={(v) => set("card", v)} className="sm:w-48">
+      <NativeSelect aria-label="Card" value={params.get("card") ?? ""} onChange={(v) => set("card", v)} className="sm:w-48">
         <option value="">All cards</option>
         {cards.map((c) => (
           <option key={c.id} value={c.id}>
@@ -63,10 +63,21 @@ export function ExpenseFilters({ categories, cards }: { categories: CategoryOpti
         ))}
         <option value="none">No card</option>
       </NativeSelect>
-      <NativeSelect value={params.get("kind") ?? ""} onChange={(v) => set("kind", v)} className="sm:w-40">
+      <NativeSelect aria-label="Purchases or returns" value={params.get("kind") ?? ""} onChange={(v) => set("kind", v)} className="sm:w-52">
         <option value="">Purchases and returns</option>
         <option value="purchase">Purchases only</option>
         <option value="refund">Returns only</option>
+      </NativeSelect>
+      <NativeSelect aria-label="Show" value={params.get("show") ?? ""} onChange={(v) => set("show", v)} className="sm:w-48">
+        <option value="">From anywhere</option>
+        <option value="statement">From statements</option>
+        <option value="manual">Added by hand</option>
+        <option value="receipt">From receipts</option>
+        <option value="dupes">Possible duplicates</option>
+      </NativeSelect>
+      <NativeSelect aria-label="Sort" value={params.get("sort") ?? ""} onChange={(v) => set("sort", v)} className="sm:w-44">
+        <option value="">Newest first</option>
+        <option value="amount">Biggest amount first</option>
       </NativeSelect>
       {active ? (
         <button
