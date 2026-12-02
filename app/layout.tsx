@@ -18,14 +18,14 @@ const body = Schibsted_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Stub — expenses, receipts and returns", template: "%s · Stub" },
+  title: { default: "Stub: expenses, receipts and returns", template: "%s · Stub" },
   description:
     "Snap a receipt, pick a card, and Stub files the expense. Track returns, build your own categories, and get a monthly read on where your money went.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${display.variable} ${body.variable} h-full antialiased`}>
+    <html lang="en" suppressHydrationWarning className={`${display.variable} ${body.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col">
         {children}
         <Toaster position="bottom-center" />
