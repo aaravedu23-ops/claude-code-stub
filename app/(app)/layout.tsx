@@ -38,13 +38,16 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     }),
   ]);
 
+  // Help chat costs money per question, so it stays off until HELP_CHAT=on is set (plus an Anthropic key).
+  const helpEnabled = process.env.HELP_CHAT === "on" && !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+
   return (
     <ExpenseSheetProvider categories={categories} cards={cards} merchants={merchants.map((m) => ({ name: m.merchant, categoryId: m.categoryId }))}>
       <div className="flex min-h-full flex-1">
-        <AppNav user={{ name: user.name, email: user.email, image: user.image ?? null }} />
+        <AppNav user={{ name: user.name, email: user.email, image: user.image ?? null }} helpEnabled={helpEnabled} />
         <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">{children}</main>
       </div>
-      <HelpChat />
+      {helpEnabled ? <HelpChat /> : null}
     </ExpenseSheetProvider>
   );
 }

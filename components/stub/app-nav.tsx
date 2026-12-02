@@ -19,7 +19,13 @@ const items = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-export function AppNav({ user }: { user: { name: string; email: string; image: string | null } }) {
+export function AppNav({
+  user,
+  helpEnabled = false,
+}: {
+  user: { name: string; email: string; image: string | null };
+  helpEnabled?: boolean;
+}) {
   const pathname = usePathname();
   const router = useRouter();
   const { open } = useExpenseSheet();
@@ -53,15 +59,17 @@ export function AppNav({ user }: { user: { name: string; email: string; image: s
               {it.label}
             </Link>
           ))}
-          <button
-            type="button"
-            onClick={toggleHelp}
-            aria-controls="help-chat"
-            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted"
-          >
-            <LifeBuoy className="size-4" />
-            Help
-          </button>
+          {helpEnabled ? (
+            <button
+              type="button"
+              onClick={toggleHelp}
+              aria-controls="help-chat"
+              className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted"
+            >
+              <LifeBuoy className="size-4" />
+              Help
+            </button>
+          ) : null}
         </nav>
         <div className="mt-auto flex items-center gap-2.5 border-t px-1 pt-4">
           <Avatar name={user.name} image={user.image} />
@@ -87,15 +95,17 @@ export function AppNav({ user }: { user: { name: string; email: string; image: s
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleHelp}
-            aria-controls="help-chat"
-            aria-label="Help"
-            className="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95"
-          >
-            <LifeBuoy className="size-5" />
-          </button>
+          {helpEnabled ? (
+            <button
+              type="button"
+              onClick={toggleHelp}
+              aria-controls="help-chat"
+              aria-label="Help"
+              className="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95"
+            >
+              <LifeBuoy className="size-5" />
+            </button>
+          ) : null}
           <Link href="/settings" aria-label="Settings" className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
             <Avatar name={user.name} image={user.image} />
           </Link>

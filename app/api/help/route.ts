@@ -47,7 +47,7 @@ async function accountFacts(userId: string) {
 export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ error: "Sign in to use help chat." }, { status: 401 });
-  if (!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)) {
+  if (process.env.HELP_CHAT !== "on" || !(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)) {
     return Response.json({ error: "Help chat isn't set up on this server yet." }, { status: 503 });
   }
 
@@ -61,11 +61,10 @@ export async function POST(request: Request) {
 
   const facts = await accountFacts(session.user.id);
   const client = new Anthropic();
-  const stream = client.beta.messages.stream({
-    model: process.env.HELP_MODEL || "claude-opus-5-5",
+  // Haiku 5.5: fast and cheap for help questions. Set HELP_MODEL to use another model.
+  const stream = client.messages.stream({
+    model: process.env.HELP_MODEL || "claude-haiku-5-5",
     max_tokens: 2000,
-    betas: ["server-side-fallback-2026-07-01"],
-    fallbacks: "default",
     output_config: { effort: "low" },
     // The guide is identical on every request, so it's cached; the account facts come after it.
     system: [
