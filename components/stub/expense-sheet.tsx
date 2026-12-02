@@ -729,7 +729,9 @@ export function NativeSelect({
   disabled,
   children,
   className,
+  "aria-label": ariaLabel,
 }: {
+  "aria-label"?: string;
   id?: string;
   value: string;
   onChange: (v: string) => void;
@@ -741,6 +743,7 @@ export function NativeSelect({
     <div className={cn("relative", className)}>
       <select
         id={id}
+        aria-label={ariaLabel}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}

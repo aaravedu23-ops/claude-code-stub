@@ -1,12 +1,13 @@
 "use client";
 
-import { BarChart3, CreditCard, FileUp, LayoutGrid, LogOut, Plus, ReceiptText, Settings, Shapes } from "lucide-react";
+import { BarChart3, CreditCard, FileUp, LayoutGrid, LifeBuoy, LogOut, Plus, ReceiptText, Settings, Shapes } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useExpenseSheet } from "./expense-sheet";
+import { toggleHelp } from "./help-chat";
 
 const items = [
   { href: "/overview", label: "Overview", icon: LayoutGrid },
@@ -52,6 +53,15 @@ export function AppNav({ user }: { user: { name: string; email: string; image: s
               {it.label}
             </Link>
           ))}
+          <button
+            type="button"
+            onClick={toggleHelp}
+            aria-controls="help-chat"
+            className="flex cursor-pointer items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm text-muted-foreground transition-[background-color,color] duration-150 hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted"
+          >
+            <LifeBuoy className="size-4" />
+            Help
+          </button>
         </nav>
         <div className="mt-auto flex items-center gap-2.5 border-t px-1 pt-4">
           <Avatar name={user.name} image={user.image} />
@@ -76,9 +86,20 @@ export function AppNav({ user }: { user: { name: string; email: string; image: s
         <Link href="/overview" aria-label="Stub home">
           <Logo />
         </Link>
-        <Link href="/settings" aria-label="Settings" className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
-          <Avatar name={user.name} image={user.image} />
-        </Link>
+        <div className="flex items-center gap-2">
+          <button
+            type="button"
+            onClick={toggleHelp}
+            aria-controls="help-chat"
+            aria-label="Help"
+            className="flex size-9 cursor-pointer items-center justify-center rounded-full text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95"
+          >
+            <LifeBuoy className="size-5" />
+          </button>
+          <Link href="/settings" aria-label="Settings" className="rounded-full focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none">
+            <Avatar name={user.name} image={user.image} />
+          </Link>
+        </div>
       </div>
       <nav
         aria-label="Main"

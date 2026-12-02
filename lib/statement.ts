@@ -14,7 +14,7 @@ export type StatementRow = {
   amount: number;
   /** "out" is money leaving the account (a purchase), "in" is money coming back. */
   direction: "out" | "in";
-  /** Category name suggested by the reader, if any. */
+  /** Category from the file itself (a category column, or the label printed on a PDF), else the reader's suggestion. */
   category?: string | null;
   /** Last 4 digits of the card on this line, when the export has a card column. */
   cardLast4?: string | null;
@@ -272,6 +272,8 @@ export type ColumnMapping = {
   type: number | null;
   /** Optional card number column (some card exports list several cards). */
   card: number | null;
+  /** Optional category column (many card exports label each purchase). */
+  category: number | null;
   /** For a single amount column: whether purchases appear as negative numbers. */
   purchasesNegative: boolean;
   dayFirst: boolean;
@@ -289,6 +291,7 @@ const H = {
   credit: /^(?:credit|credits|deposit|deposits|money\s*in|paid\s*in|received|payment|payments|credit\s*amount|deposit\s*amount|inflow)$/i,
   type: /^(?:type|transaction\s*type|trans\.?\s*type|debit\/credit|dr\/cr|cr\/dr|details)$/i,
   card: /^(?:card(?:\s*no\.?|\s*number|\s*#)?|card\s*member|account\s*number|last\s*4)$/i,
+  category: /^(?:category|categories|sub-?category|(?:spending|spend|expense|budget|merchant|transaction|purchase)\s*category|classification)$/i,
 };
 
 const text = (c: Cell) => (c === null || c === undefined ? "" : c instanceof Date ? c.toISOString() : String(c)).trim();
@@ -315,6 +318,7 @@ export function detectColumns(grid: Cell[][]): ColumnMapping | null {
     credit: null,
     type: null,
     card: null,
+    category: null,
     purchasesNegative: true,
     dayFirst: false,
   };
@@ -335,6 +339,9 @@ export function detectColumns(grid: Cell[][]): ColumnMapping | null {
     mapping.description = find(H.description, H.descriptionLoose, taken);
     mapping.type = nullIfMissing(find(H.type, undefined, [...taken, mapping.description]));
     mapping.card = nullIfMissing(find(H.card, undefined, [...taken, mapping.description]));
+    mapping.category = nullIfMissing(
+      find(H.category, undefined, [...taken, mapping.description, mapping.type ?? -1, mapping.card ?? -1]),
+    );
     // Prefer debit/credit columns only when there's no single amount column.
     if (mapping.amount !== null) {
       mapping.debit = null;
@@ -421,7 +428,15 @@ export function rowsFromGrid(grid: Cell[][], mapping: ColumnMapping): { rows: St
       continue;
     }
     const cardLast4 = mapping.card !== null ? (text(r[mapping.card]).match(/(\d{4})\D*$/)?.[1] ?? null) : null;
-    rows.push({ date, description: description.slice(0, 200), amount: Math.abs(signed), direction: signed > 0 ? "out" : "in", cardLast4 });
+    const category = mapping.category !== null ? text(r[mapping.category]).replace(/\s+/g, " ").slice(0, 60) || null : null;
+    rows.push({
+      date,
+      description: description.slice(0, 200),
+      amount: Math.abs(signed),
+      direction: signed > 0 ? "out" : "in",
+      cardLast4,
+      category,
+    });
   }
   return { rows, skipped };
 }

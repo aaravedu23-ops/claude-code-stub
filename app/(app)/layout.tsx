@@ -1,5 +1,6 @@
 import { AppNav } from "@/components/stub/app-nav";
 import { ExpenseSheetProvider } from "@/components/stub/expense-sheet";
+import { HelpChat } from "@/components/stub/help-chat";
 import { prisma } from "@/lib/db";
 import { ensureDefaults, requireUser } from "@/lib/session";
 
@@ -43,6 +44,7 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         <AppNav user={{ name: user.name, email: user.email, image: user.image ?? null }} />
         <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">{children}</main>
       </div>
+      <HelpChat />
     </ExpenseSheetProvider>
   );
 }

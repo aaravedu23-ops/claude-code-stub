@@ -22,7 +22,15 @@ type Stage =
   | { name: "pick" }
   | { name: "reading"; message: string }
   | { name: "review" }
-  | { name: "done"; purchases: number; refunds: number; alreadyThere: number; unlinked: number; month: string };
+  | {
+      name: "done";
+      purchases: number;
+      refunds: number;
+      alreadyThere: number;
+      unlinked: number;
+      newCategories: string[];
+      month: string;
+    };
 
 const SPREADSHEET = /\.(csv|tsv|txt|xlsx|xlsm|xls|ods)$/i;
 const PAGE = 150;
@@ -153,6 +161,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
       credit: null,
       type: null,
       card: null,
+      category: null,
       purchasesNegative: true,
       dayFirst: false,
     };
@@ -197,6 +206,12 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
     logged: rows.filter((r) => r.match).length,
     skipped: rows.filter((r) => r.kind === "skip" && !r.match).length,
   };
+  // New categories the file asks for, and every name offered in the row pickers.
+  const newNames = useMemo(
+    () => [...new Set(rows.filter((r) => !r.categoryId && r.newCategory).map((r) => r.newCategory!))].sort(),
+    [rows],
+  );
+  const pendingNew = [...new Set(toImport.filter((r) => !r.categoryId && r.newCategory).map((r) => r.newCategory!))];
 
   const visible = useMemo(() => {
     switch (filter) {
@@ -227,6 +242,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
           date: r.date,
           amount: r.amount,
           categoryId: r.categoryId,
+          newCategory: r.categoryId ? null : r.newCategory,
           cardId: r.cardId,
           link: r.kind === "refund" ? r.link : null,
         })),
@@ -283,6 +299,11 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
           {stage.refunds > 0 ? <li>{stage.refunds} {stage.refunds === 1 ? "return" : "returns"}</li> : null}
           {stage.alreadyThere > 0 ? (
             <li>{stage.alreadyThere} already imported a moment ago, so {stage.alreadyThere === 1 ? "it was" : "they were"} skipped</li>
+          ) : null}
+          {stage.newCategories.length > 0 ? (
+            <li>
+              New {stage.newCategories.length === 1 ? "category" : "categories"} from your file: {stage.newCategories.join(", ")}
+            </li>
           ) : null}
           {stage.unlinked > 0 ? (
             <li>
@@ -411,6 +432,15 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
             <Stat label="Not spending" value={String(counts.skipped)} sub="Payments, transfers" />
           </div>
 
+          {pendingNew.length > 0 ? (
+            <p className="rounded-xl border border-carbon-wash bg-carbon-wash/60 px-4 py-3 text-sm">
+              Your file has {pendingNew.length === 1 ? "a category" : "categories"} you don&apos;t have yet:{" "}
+              <span className="font-medium">{pendingNew.join(", ")}</span>.{" "}
+              {pendingNew.length === 1 ? "It's" : "They're"} created when you import. Change any row&apos;s category below first if you&apos;d
+              rather use one you have.
+            </p>
+          ) : null}
+
           <div role="tablist" aria-label="Show" className="flex flex-wrap gap-1 rounded-xl bg-muted p-1 sm:w-fit">
             {(
               [
@@ -445,7 +475,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
             ) : (
               <ul className="divide-y">
                 {visible.slice(0, shown).map((r) => (
-                  <ImportRow key={r.key} row={r} categories={categories} onChange={(patch) => update(r.key, patch)} />
+                  <ImportRow key={r.key} row={r} categories={categories} newNames={newNames} onChange={(patch) => update(r.key, patch)} />
                 ))}
               </ul>
             )}
@@ -491,10 +521,12 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
 function ImportRow({
   row: r,
   categories,
+  newNames,
   onChange,
 }: {
   row: PreparedRow;
   categories: CategoryOption[];
+  newNames: string[];
   onChange: (patch: Partial<PreparedRow>) => void;
 }) {
   const refund = r.direction === "in";
@@ -533,8 +565,11 @@ function ImportRow({
           </div>
           <div className="flex items-center justify-between gap-3 md:contents">
             <NativeSelect
-              value={r.categoryId ?? ""}
-              onChange={(v) => onChange({ categoryId: v || null })}
+              aria-label="Category"
+              value={r.categoryId ?? (r.newCategory ? `new:${r.newCategory}` : "")}
+              onChange={(v) =>
+                onChange(v.startsWith("new:") ? { categoryId: null, newCategory: v.slice(4) } : { categoryId: v || null, newCategory: null })
+              }
               disabled={!on}
               className="min-w-0 flex-1 md:flex-none"
             >
@@ -544,6 +579,15 @@ function ImportRow({
                   {c.name}
                 </option>
               ))}
+              {newNames.length > 0 ? (
+                <optgroup label="New, from your file">
+                  {newNames.map((n) => (
+                    <option key={n} value={`new:${n}`}>
+                      {n} (new)
+                    </option>
+                  ))}
+                </optgroup>
+              ) : null}
             </NativeSelect>
             <p className={cn("num shrink-0 text-right text-sm font-medium", refund && on && "text-refund")}>
               {refund ? "+" : ""}
@@ -737,6 +781,7 @@ function ColumnEditor({
             </label>
             {select("Date", draft.date, (v) => setDraft({ ...draft, date: v ?? -1 }))}
             {select("Description", draft.description, (v) => setDraft({ ...draft, description: v ?? -1 }))}
+            {select("Category (optional)", draft.category, (v) => setDraft({ ...draft, category: v }), true)}
           </div>
           <div role="radiogroup" aria-label="Amounts" className="grid grid-cols-1 gap-1 rounded-xl bg-muted p-1 sm:w-fit sm:grid-cols-2">
             {[

@@ -12,6 +12,7 @@ import {
   rowFingerprint,
   type StatementRow,
 } from "@/lib/statement";
+import { resolveCategoryLabel } from "@/lib/category-match";
 
 /** Days apart a receipt date and a statement's posting date can be and still be the same purchase. */
 export const MATCH_WINDOW = { purchase: 5, refund: 7 } as const;
@@ -46,6 +47,8 @@ export type PreparedRow = {
   /** What the import will do with this row. People can change it before importing. */
   kind: "purchase" | "refund" | "skip";
   categoryId: string | null;
+  /** A category from the file that doesn't exist yet. It's created when the row is imported. */
+  newCategory: string | null;
   cardId: string | null;
   /** An entry already in the app that looks like this row. */
   match: { level: MatchLevel; id: string; merchant: string; date: string; amount: number; source: string } | null;
@@ -135,6 +138,8 @@ export function prepareRows(input: {
     const known = key ? memory.find((m) => sameKey(merchantKey(m.merchant), key)) : undefined;
     const merchant = known?.merchant ?? cleaned;
     const transfer = looksLikeTransfer(r.description);
+    // The file's own category wins: matched to one the person has, or kept as a new one.
+    const fromFile = transfer ? null : resolveCategoryLabel(r.category, categories);
     return {
       key: rowFingerprint(r, rowCard, n),
       date: r.date,
@@ -143,7 +148,8 @@ export function prepareRows(input: {
       amount: r.amount,
       direction: r.direction,
       kind: transfer ? "skip" : r.direction === "out" ? "purchase" : "refund",
-      categoryId: transfer ? null : guessCategory(merchant, r.description, categories, memory, r.category),
+      categoryId: transfer ? null : fromFile ? fromFile.categoryId : guessCategory(merchant, r.description, categories, memory),
+      newCategory: fromFile?.newCategory ?? null,
       cardId: rowCard,
       match: null,
       transfer,

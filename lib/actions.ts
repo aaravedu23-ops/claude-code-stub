@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { CATEGORY_ICONS, CARD_NETWORKS } from "@/lib/catalog";
+import { cleanCategoryName, colorForCategory, iconForCategory } from "@/lib/category-match";
 import { prisma } from "@/lib/db";
 import { dateFromInput, dateToInput, monthKey, parseMoney, shiftMonth } from "@/lib/format";
 import type { ReturnablePurchase } from "@/lib/types";
@@ -415,6 +416,8 @@ const commitSchema = z.object({
         date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
         amount: z.number().int().positive().max(100_000_000),
         categoryId: z.string().optional().nullable(),
+        /** A category from the file to create, when no existing one was picked. */
+        newCategory: z.string().trim().max(40).optional().nullable(),
         cardId: z.string().optional().nullable(),
         link: z.string().max(320).optional().nullable(),
       }),
@@ -424,7 +427,7 @@ const commitSchema = z.object({
 });
 
 export type CommitResult =
-  | { ok: true; purchases: number; refunds: number; alreadyThere: number; unlinked: number }
+  | { ok: true; purchases: number; refunds: number; alreadyThere: number; unlinked: number; newCategories: string[] }
   | { ok: false; error: string };
 
 /**
@@ -439,7 +442,7 @@ export async function commitStatementImport(input: z.input<typeof commitSchema>)
   const rows = parsed.data.rows;
 
   const [categories, cards] = await Promise.all([
-    prisma.category.findMany({ where: { userId: user.id }, select: { id: true } }),
+    prisma.category.findMany({ where: { userId: user.id }, select: { id: true, name: true, color: true, archived: true } }),
     prisma.paymentCard.findMany({ where: { userId: user.id }, select: { id: true } }),
   ]);
   const catIds = new Set(categories.map((c) => c.id));
@@ -456,13 +459,46 @@ export async function commitStatementImport(input: z.input<typeof commitSchema>)
         ).map((t) => t.importKey),
       );
       const fresh = rows.filter((r) => !taken.has(r.key));
+      // Categories named in the file that don't exist yet. A same-named archived one comes back instead.
+      const madeCategories: string[] = [];
+      const newIds = new Map<string, string>();
+      const wanted = new Map<string, string>();
+      for (const r of fresh) {
+        if (r.categoryId || !r.newCategory) continue;
+        const name = cleanCategoryName(r.newCategory);
+        if (name && !wanted.has(name.toLowerCase())) wanted.set(name.toLowerCase(), name);
+      }
+      const used = categories.filter((c) => !c.archived).map((c) => c.color);
+      let n = 0;
+      for (const [key, name] of wanted) {
+        const same = categories.find((c) => c.name.toLowerCase() === key);
+        if (same) {
+          if (same.archived) await tx.category.update({ where: { id: same.id }, data: { archived: false } });
+          newIds.set(key, same.id);
+          catIds.add(same.id);
+          if (same.archived) madeCategories.push(same.name);
+          continue;
+        }
+        const color = colorForCategory(used, n++);
+        used.push(color);
+        const made = await tx.category.create({ data: { userId: user.id, name, color, icon: iconForCategory(name) } });
+        newIds.set(key, made.id);
+        catIds.add(made.id);
+        madeCategories.push(name);
+      }
+      const categoryFor = (r: (typeof rows)[number]) => {
+        if (r.categoryId) return catIds.has(r.categoryId) ? r.categoryId : null;
+        const key = r.newCategory ? cleanCategoryName(r.newCategory).toLowerCase() : "";
+        return newIds.get(key) ?? null;
+      };
+
       const base = (r: (typeof rows)[number]) => ({
         userId: user.id,
         kind: r.kind,
         amount: r.amount,
         merchant: r.merchant,
         date: dateFromInput(r.date)!,
-        categoryId: r.categoryId && catIds.has(r.categoryId) ? r.categoryId : null,
+        categoryId: categoryFor(r),
         cardId: r.cardId && cardIds.has(r.cardId) ? r.cardId : null,
         source: "statement",
         importKey: r.key,
@@ -523,6 +559,7 @@ export async function commitStatementImport(input: z.input<typeof commitSchema>)
         refunds: refunds.count,
         alreadyThere: rows.length - created.length - refunds.count,
         unlinked,
+        newCategories: madeCategories,
       };
     },
     { timeout: 30_000 },

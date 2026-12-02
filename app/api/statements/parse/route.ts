@@ -20,6 +20,7 @@ const extraction = z.object({
       amount: z.number(),
       direction: z.enum(["out", "in"]),
       category: z.string(),
+      statement_category: z.string(),
     }),
   ),
 });
@@ -39,7 +40,7 @@ function schemaFor(categoryNames: string[]) {
         items: {
           type: "object",
           additionalProperties: false,
-          required: ["date", "description", "amount", "direction", "category"],
+          required: ["date", "description", "amount", "direction", "category", "statement_category"],
           properties: {
             date: { type: "string", description: "Transaction date as YYYY-MM-DD (not the posting date when both are shown)" },
             description: { type: "string", description: "The description exactly as printed on the statement" },
@@ -53,7 +54,12 @@ function schemaFor(categoryNames: string[]) {
             category: {
               type: "string",
               enum: [...categoryNames, ""],
-              description: "Best matching category for purchases and returns, or empty string",
+              description: "Best matching category from this list for purchases and returns, or empty string",
+            },
+            statement_category: {
+              type: "string",
+              description:
+                "The category the statement itself prints for this transaction (for example a Category column, or a label like 'Food & Drink' or 'Merchandise & Supplies-Groceries'), copied as printed. Empty string when the statement shows no category. Never invent one.",
             },
           },
         },
@@ -123,7 +129,9 @@ async function readWithClaude(pdf: Buffer, categoryNames: string[]): Promise<Sta
     const amount = Math.round(Math.abs(t.amount) * 100);
     const description = t.description.replace(/\s+/g, " ").trim().slice(0, 200);
     if (!date || !amount || !description) continue;
-    rows.push({ date, description, amount, direction: t.direction, category: t.category || null });
+    // The statement's own label wins; the reader's pick from the person's categories is the fallback.
+    const category = (t.statement_category.trim() || t.category).slice(0, 60) || null;
+    rows.push({ date, description, amount, direction: t.direction, category });
   }
   const last4 = parsed.data.account_last4.match(/(\d{4})\D*$/)?.[1] ?? null;
   return { source: "ai", rows, accountLast4: last4 };
