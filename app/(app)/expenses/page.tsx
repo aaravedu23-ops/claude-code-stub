@@ -21,7 +21,8 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const sp = await searchParams;
   const month = parseMonthKey(str(sp.month));
   const show = str(sp.show);
-  const sort = str(sp.sort) === "amount" ? "amount" : undefined;
+  const sortParam = str(sp.sort);
+  const sort = sortParam === "amount" || sortParam === "oldest" ? sortParam : undefined;
   const filters = {
     q: str(sp.q),
     categoryId: str(sp.category),
@@ -49,6 +50,8 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   let txns = listed.map((t) => (dupes.has(t.edit.id) ? { ...t, row: { ...t.row, possibleDuplicate: true } } : t));
   if (show === "dupes") txns = txns.filter((t) => t.row.possibleDuplicate);
   if (sort === "amount") txns = [...txns].sort((a, b) => b.edit.amount - a.edit.amount);
+  // The list arrives newest first; reversed, days and entries run from the 1st onward.
+  if (sort === "oldest") txns = [...txns].reverse();
   const monthDupes = listed.filter((t) => dupes.has(t.edit.id)).length;
   const anyFilter = Object.values(filters).some(Boolean) || !!show;
 
