@@ -76,8 +76,8 @@ export function ExpenseFilters({ categories, cards }: { categories: CategoryOpti
         <option value="dupes">Possible duplicates</option>
       </NativeSelect>
       <NativeSelect aria-label="Sort" value={params.get("sort") ?? ""} onChange={(v) => set("sort", v)} className="sm:w-44">
-        <option value="">Newest first</option>
-        <option value="oldest">Oldest first</option>
+        <option value="">Oldest first</option>
+        <option value="newest">Newest first</option>
         <option value="amount">Biggest amount first</option>
       </NativeSelect>
       {active ? (

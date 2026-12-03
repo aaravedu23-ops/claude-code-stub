@@ -8,6 +8,7 @@ import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
 import { useExpenseSheet } from "./expense-sheet";
 import { toggleHelp } from "./help-chat";
+import { rememberedExpensesMonth } from "./remember-month";
 
 const items = [
   { href: "/overview", label: "Overview", icon: LayoutGrid },
@@ -31,6 +32,14 @@ export function AppNav({
   const { open } = useExpenseSheet();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
 
+  // Expenses opens on the month last viewed in this tab.
+  function goToExpenses(e: React.MouseEvent<HTMLAnchorElement>) {
+    const month = rememberedExpensesMonth();
+    if (!month || e.metaKey || e.ctrlKey || e.shiftKey || e.button !== 0) return;
+    e.preventDefault();
+    router.push(`/expenses?month=${month}`);
+  }
+
   async function signOut() {
     await authClient.signOut();
     router.push("/");
@@ -49,6 +58,7 @@ export function AppNav({
             <Link
               key={it.href}
               href={it.href}
+              onClick={it.href === "/expenses" ? goToExpenses : undefined}
               aria-current={isActive(it.href) ? "page" : undefined}
               className={cn(
                 "flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm transition-[background-color,color] duration-150 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted",
@@ -116,7 +126,7 @@ export function AppNav({
         className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 items-center border-t bg-card/95 px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] backdrop-blur-md md:hidden"
       >
         {items.slice(0, 2).map((it) => (
-          <MobileTab key={it.href} {...it} active={isActive(it.href)} />
+          <MobileTab key={it.href} {...it} active={isActive(it.href)} onClick={it.href === "/expenses" ? goToExpenses : undefined} />
         ))}
         <button
           type="button"
@@ -127,7 +137,7 @@ export function AppNav({
           <Plus className="size-6" />
         </button>
         {items.slice(2, 5).filter((it) => it.href !== "/categories").map((it) => (
-          <MobileTab key={it.href} {...it} active={isActive(it.href)} />
+          <MobileTab key={it.href} {...it} active={isActive(it.href)} onClick={it.href === "/expenses" ? goToExpenses : undefined} />
         ))}
       </nav>
     </>
@@ -139,15 +149,18 @@ function MobileTab({
   label,
   icon: Icon,
   active,
+  onClick,
 }: {
   href: string;
   label: string;
   icon: React.ComponentType<{ className?: string }>;
   active: boolean;
+  onClick?: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex flex-col items-center gap-0.5 rounded-lg py-1 text-[0.68rem] transition-colors focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none",

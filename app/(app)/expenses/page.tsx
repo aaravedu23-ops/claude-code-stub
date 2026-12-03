@@ -3,12 +3,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { ExpenseFilters } from "@/components/stub/expense-filters";
+import { RememberMonth } from "@/components/stub/remember-month";
 import { AddExpenseButton, ScanReceiptButton } from "@/components/stub/expense-sheet";
 import { MonthSwitcher, PageBody, PageHeader, Panel } from "@/components/stub/page-header";
 import { TxnList } from "@/components/stub/txn-list";
 import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
-import { dayLabel, money, monthLabel, parseMonthKey } from "@/lib/format";
+import { dayLabel, money, monthKey, monthLabel, parseMonthKey } from "@/lib/format";
 import { findPossibleDuplicates, listMonthTxns, type ListedTxn } from "@/lib/queries";
 import { requireUser } from "@/lib/session";
 
@@ -22,7 +23,8 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   const month = parseMonthKey(str(sp.month));
   const show = str(sp.show);
   const sortParam = str(sp.sort);
-  const sort = sortParam === "amount" || sortParam === "oldest" ? sortParam : undefined;
+  // Oldest first is the default; "newest" and "amount" are the other choices.
+  const sort = sortParam === "amount" || sortParam === "newest" ? sortParam : undefined;
   const filters = {
     q: str(sp.q),
     categoryId: str(sp.category),
@@ -51,7 +53,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
   if (show === "dupes") txns = txns.filter((t) => t.row.possibleDuplicate);
   if (sort === "amount") txns = [...txns].sort((a, b) => b.edit.amount - a.edit.amount);
   // The list arrives newest first; reversed, days and entries run from the 1st onward.
-  if (sort === "oldest") txns = [...txns].reverse();
+  if (!sort) txns = [...txns].reverse();
   const monthDupes = listed.filter((t) => dupes.has(t.edit.id)).length;
   const anyFilter = Object.values(filters).some(Boolean) || !!show;
 
@@ -93,6 +95,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
 
       <Suspense>
         <ExpenseFilters categories={categories} cards={cards} />
+        <RememberMonth shown={monthKey(month)} />
       </Suspense>
 
       {monthDupes > 0 && show !== "dupes" ? (
