@@ -4,10 +4,16 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect } from "react";
 import { monthKey } from "@/lib/format";
 
-/** Per-tab memory of the last month viewed on Expenses. Cleared when the tab closes. */
-const KEY = "stub:expenses-month";
+/**
+ * Per-tab memory of the month being viewed, shared by Overview, Expenses and Insights.
+ * Cleared when the tab closes.
+ */
+const KEY = "stub:month";
 
-export function rememberedExpensesMonth(): string | null {
+/** Pages that show one month at a time and follow the remembered month. */
+export const MONTH_PAGES = ["/overview", "/expenses", "/insights"];
+
+export function rememberedMonth(): string | null {
   try {
     return sessionStorage.getItem(KEY);
   } catch {
@@ -16,7 +22,7 @@ export function rememberedExpensesMonth(): string | null {
 }
 
 /**
- * Keeps Expenses on the month you were looking at while the tab stays open. A month in the URL is
+ * Keeps a month page on the month you were looking at while the tab stays open. A month in the URL is
  * remembered; arriving without one goes back to the remembered month, or this month (by the
  * browser's own clock) in a fresh tab.
  */
@@ -35,7 +41,7 @@ export function RememberMonth({ shown }: { shown: string }) {
       }
       return;
     }
-    const target = rememberedExpensesMonth() ?? monthKey(new Date());
+    const target = rememberedMonth() ?? monthKey(new Date());
     if (target !== shown) {
       const next = new URLSearchParams(params.toString());
       next.set("month", target);

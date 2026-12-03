@@ -1,7 +1,9 @@
+import { Suspense } from "react";
 import { CircleAlert, CircleCheck, Lightbulb, Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryBars } from "@/components/stub/category-bars";
+import { RememberMonth } from "@/components/stub/remember-month";
 import { MonthSwitcher, PageBody, PageHeader, Panel } from "@/components/stub/page-header";
 import { TrendChart, type TrendPoint } from "@/components/stub/trend-chart";
 import { prisma } from "@/lib/db";
@@ -55,6 +57,9 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
         description={isCurrent ? "This month so far. The full picture arrives by email when it ends." : undefined}
       >
         <MonthSwitcher month={month} basePath="/insights" />
+        <Suspense>
+          <RememberMonth shown={monthKey(month)} />
+        </Suspense>
       </PageHeader>
 
       {empty ? (

@@ -1,9 +1,11 @@
+import { Suspense } from "react";
 import { ArrowDownRight, ArrowUpRight, CreditCard, ScanLine, Shapes, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CardFace } from "@/components/stub/card-face";
 import { CategoryBars } from "@/components/stub/category-bars";
 import { AddExpenseButton, ScanReceiptButton } from "@/components/stub/expense-sheet";
+import { RememberMonth } from "@/components/stub/remember-month";
 import { MonthSwitcher, PageBody, PageHeader, Panel } from "@/components/stub/page-header";
 import { TxnList } from "@/components/stub/txn-list";
 import { prisma } from "@/lib/db";
@@ -101,6 +103,9 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         }
       >
         <MonthSwitcher month={month} basePath="/overview" />
+        <Suspense>
+          <RememberMonth shown={monthKey(month)} />
+        </Suspense>
       </PageHeader>
 
       {lead ? (
