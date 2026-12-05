@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { RECEIPT_MODEL, fallbackFor } from "@/lib/ai-models";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
@@ -79,10 +80,9 @@ export async function POST(request: Request) {
   let response;
   try {
     response = await client.beta.messages.create({
-      model: process.env.RECEIPT_MODEL || "claude-opus-5-5",
+      model: RECEIPT_MODEL,
       max_tokens: 8000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...fallbackFor(RECEIPT_MODEL),
       output_config: {
         effort: "low",
         format: { type: "json_schema", schema: schemaFor(categories.map((c) => c.name)) },

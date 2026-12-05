@@ -18,9 +18,19 @@ const body = Schibsted_Grotesk({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Stub: expenses, receipts and returns", template: "%s · Stub" },
+  metadataBase: new URL("https://olympasone.com"),
+  title: { default: "Stub: free receipt scanner and expense tracker", template: "%s · Stub" },
   description:
-    "Snap a receipt, pick a card, and Stub files the expense. Track returns, build your own categories, and get a monthly read on where your money went.",
+    "Scan receipts, import bank statements (PDF, CSV or Excel) and track returns. Stub sorts every purchase into categories and shows where your money went each month. Free to start.",
+  openGraph: {
+    type: "website",
+    url: "/",
+    siteName: "Stub",
+    title: "Stub: every receipt, sorted",
+    description: "Scan receipts and import bank statements. Stub sorts your spending and gives you a monthly read on it.",
+  },
+  // Google Search Console's "HTML tag" check. Set GOOGLE_SITE_VERIFICATION on Vercel to the code it gives you.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

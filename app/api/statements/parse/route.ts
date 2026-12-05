@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { STATEMENT_MODEL, fallbackFor } from "@/lib/ai-models";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { getSession } from "@/lib/session";
@@ -74,10 +75,9 @@ async function readWithClaude(pdf: Buffer, categoryNames: string[]): Promise<Sta
   try {
     // Streaming: a long statement can produce a lot of output.
     const stream = client.beta.messages.stream({
-      model: process.env.STATEMENT_MODEL || process.env.RECEIPT_MODEL || "claude-opus-5-5",
+      model: STATEMENT_MODEL,
       max_tokens: 64000,
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
+      ...fallbackFor(STATEMENT_MODEL),
       output_config: {
         effort: "low",
         format: { type: "json_schema", schema: schemaFor(categoryNames) },

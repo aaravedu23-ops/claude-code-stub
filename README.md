@@ -45,13 +45,13 @@ Leave a key empty in `.env` and the app falls back to a local option.
 | Google sign-in | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | The Google button is hidden; email and password still work |
 | Email (password reset codes, monthly reports) | `RESEND_API_KEY`, `EMAIL_FROM` | Emails print to the server console |
 | Receipt scanning with Claude | `ANTHROPIC_API_KEY`, `RECEIPT_MODEL` | Scanning uses on-device OCR (Tesseract), which is less accurate |
-| PDF statements read by Claude | `ANTHROPIC_API_KEY`, `STATEMENT_MODEL` (defaults to `RECEIPT_MODEL`) | PDFs are read from their text layer, which works for most bank PDFs but not scans. CSV and Excel never need a key |
+| PDF statements read by Claude | `ANTHROPIC_API_KEY`, `STATEMENT_MODEL` | PDFs are read from their text layer, which works for most bank PDFs but not scans. CSV and Excel never need a key |
 | Monthly report job | `CRON_SECRET` | `/api/cron/monthly` refuses requests |
 
 **Google OAuth:** create a Web client at console.cloud.google.com → APIs & Services → Credentials. Add
 `http://localhost:3000/api/auth/callback/google` as a redirect URI (and your production URL's equivalent).
 
-**Receipt model:** defaults to `claude-opus-5-5`. To cut cost per scan, set `RECEIPT_MODEL=claude-haiku-5-5`.
+**Models:** receipts default to `claude-haiku-5-5` and PDF statements to `claude-sonnet-5-5` (see `lib/ai-models.ts`). Override with `RECEIPT_MODEL` / `STATEMENT_MODEL`.
 Requests opt into server-side refusal fallbacks (`fallbacks: "default"`).
 
 **Monthly emails:** `vercel.json` calls `GET /api/cron/monthly` at 14:00 UTC on the 1st. Anywhere else, call it with
