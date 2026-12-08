@@ -73,7 +73,7 @@ function PlanSection({ plan }: { plan: Plan }) {
   let detail: string;
   if (plan.founder) {
     title = "Stub Plus · Founding member";
-    detail = "You're one of Stub's first 50 users, so Plus is free for life.";
+    detail = "You're one of Stub's first 50 users, so Plus is free for as long as Stub runs.";
   } else if (plan.paid) {
     title = `Stub Plus · ${plan.interval === "year" ? "$40 a year" : "$4 a month"}`;
     detail = plan.periodEnd

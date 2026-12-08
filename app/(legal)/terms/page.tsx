@@ -33,7 +33,7 @@ export default function TermsPage() {
         <li>Payments are handled by Stripe. Stub never sees or stores your full card number.</li>
         <li>Your subscription renews automatically until you cancel. Cancel any time in Settings → Manage billing.</li>
         <li>When you cancel, you keep Plus until the end of the period you paid for. Refunds are covered by the <Link href="/refunds">Refund Policy</Link>.</li>
-        <li>Founding members (Stub&apos;s first 50 accounts) get Plus free for as long as Stub offers it.</li>
+        <li>Founding members (Stub&apos;s first 50 accounts) get Plus free for as long as Stub runs.</li>
         <li>If prices change, existing subscribers are told by email at least 30 days before the change applies to them.</li>
       </ul>
 

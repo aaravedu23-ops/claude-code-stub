@@ -27,9 +27,9 @@ export default async function WelcomePage() {
             <p className="flex items-center gap-2 text-sm font-medium text-primary">
               <Sparkles className="size-4" /> Founding member
             </p>
-            <h1 className="mt-2 text-4xl">You get Stub Plus free, for life.</h1>
+            <h1 className="mt-2 text-4xl">You get Stub Plus free.</h1>
             <p className="mt-3 text-muted-foreground">
-              You&apos;re one of Stub&apos;s first 50 users. As a thank-you, every Plus feature is yours. No card, no charge, ever.
+              You&apos;re one of Stub&apos;s first 50 users. As a thank-you, every Plus feature is yours for as long as Stub runs. No card needed.
             </p>
             <ul className="mt-6 flex flex-col gap-3 rounded-2xl border bg-card p-5">
               {PLUS_FEATURES.map((f) => (

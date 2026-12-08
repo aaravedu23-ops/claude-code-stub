@@ -1,7 +1,7 @@
 import "server-only";
 import { prisma } from "@/lib/db";
 
-/** The first this-many accounts get Stub Plus free for life. */
+/** The first this-many accounts get Stub Plus free for as long as Stub runs. */
 export const FOUNDER_LIMIT = 50;
 
 export const PRICES = {

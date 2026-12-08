@@ -20,7 +20,7 @@ model User {
   monthlyEmails Boolean   @default(true)
 
   // ---------- Stub Plus ----------
-  /// One of the first 50 accounts: Plus free for life.
+  /// One of the first 50 accounts: Plus free for as long as Stub runs.
   founder              Boolean   @default(false)
   /// Set once the user has seen the Free-or-Plus step after signing up.
   planChosen           Boolean   @default(false)
