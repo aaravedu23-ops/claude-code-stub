@@ -5,6 +5,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { prisma } from "@/lib/db";
 import { appUrl, vercelOrigins } from "@/lib/app-url";
 import { emailShell, sendEmail } from "@/lib/email";
+import { sendSignupAlert } from "@/lib/signup-alert";
 
 export const googleEnabled = Boolean(
   process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET,
@@ -29,6 +30,16 @@ export const auth = betterAuth({
         },
       }
     : {},
+  // Tell the site owner every time someone new signs up (email or Google).
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          await sendSignupAlert(user);
+        },
+      },
+    },
+  },
   // Email codes are only used to reset a password. Everything else the
   // email-OTP plugin offers (code sign-in, email change) is switched off.
   disabledPaths: [
