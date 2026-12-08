@@ -6,7 +6,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/api/", "/overview", "/expenses", "/cards", "/categories", "/insights", "/import", "/settings"],
+      disallow: ["/api/", "/overview", "/expenses", "/cards", "/categories", "/insights", "/import", "/settings", "/admin"],
     },
     sitemap: "https://olympasone.com/sitemap.xml",
   };

@@ -1,5 +1,9 @@
+import { Users } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
+import { buttonVariants } from "@/components/ui/button";
+import { isAdmin } from "@/lib/admin";
 import { SettingsForm } from "@/components/stub/settings-form";
 import { prisma } from "@/lib/db";
 import { emailEnabled } from "@/lib/email";
@@ -16,7 +20,17 @@ export default async function SettingsPage() {
 
   return (
     <PageBody className="max-w-2xl">
-      <PageHeader title="Settings" />
+      <PageHeader
+        title="Settings"
+        actions={
+          isAdmin(user.email) ? (
+            <Link href="/admin" className={buttonVariants({ variant: "outline", className: "bg-card" })}>
+              <Users />
+              See all users
+            </Link>
+          ) : null
+        }
+      />
       <SettingsForm
         name={settings?.name ?? ""}
         email={user.email}
