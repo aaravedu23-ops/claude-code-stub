@@ -1,8 +1,9 @@
 "use client";
 
-import { BarChart3, CreditCard, FileUp, LayoutGrid, LifeBuoy, LogOut, Plus, ReceiptText, Settings, Shapes } from "lucide-react";
+import { BarChart3, Camera, CreditCard, FileUp, LayoutGrid, LifeBuoy, LogOut, Plus, ReceiptText, Settings, Shapes } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { Logo } from "@/components/logo";
 import { authClient } from "@/lib/auth-client";
 import { cn } from "@/lib/utils";
@@ -31,6 +32,20 @@ export function AppNav({
   const router = useRouter();
   const { open } = useExpenseSheet();
   const isActive = (href: string) => pathname === href || pathname.startsWith(href + "/");
+
+  // The mobile + button opens a small menu: add by hand, scan a receipt, or import a statement.
+  const [addOpen, setAddOpen] = useState(false);
+  const choose = (action: () => void) => {
+    setAddOpen(false);
+    action();
+  };
+  useEffect(() => setAddOpen(false), [pathname]);
+  useEffect(() => {
+    if (!addOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAddOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [addOpen]);
 
   // Overview, Expenses and Insights open on the month last viewed in this tab.
   const monthLink = (href: string) =>
@@ -133,17 +148,63 @@ export function AppNav({
         ))}
         <button
           type="button"
-          onClick={() => open({ mode: "new" })}
-          aria-label="Add expense"
+          onClick={() => setAddOpen((o) => !o)}
+          aria-label={addOpen ? "Close add menu" : "Add"}
+          aria-expanded={addOpen}
+          aria-controls="mobile-add-menu"
           className="mx-auto -mt-5 flex size-13 cursor-pointer items-center justify-center rounded-2xl bg-primary text-primary-foreground shadow-float transition-transform duration-150 ease-(--ease-spring) focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95"
         >
-          <Plus className="size-6" />
+          <Plus className={cn("size-6 transition-transform duration-200", addOpen && "rotate-45")} />
         </button>
         {items.slice(2, 5).filter((it) => it.href !== "/categories").map((it) => (
           <MobileTab key={it.href} {...it} active={isActive(it.href)} onClick={monthLink(it.href)} />
         ))}
       </nav>
+      {addOpen ? (
+        <>
+          <div className="fixed inset-0 z-20 bg-foreground/20 backdrop-blur-[2px] md:hidden" onClick={() => setAddOpen(false)} aria-hidden />
+          <div
+            id="mobile-add-menu"
+            role="menu"
+            aria-label="Add"
+            className="fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 rounded-2xl border bg-card p-1.5 shadow-float md:hidden"
+          >
+            <AddChoice icon={Plus} title="Add expense" hint="Type in a purchase or return" onClick={() => choose(() => open({ mode: "new" }))} />
+            <AddChoice icon={Camera} title="Scan receipt" hint="Take a photo, Stub fills it in" onClick={() => choose(() => open({ mode: "new", scan: true }))} />
+            <AddChoice icon={FileUp} title="Import statement" hint="PDF, CSV or Excel from your bank" onClick={() => choose(() => router.push("/import"))} />
+          </div>
+        </>
+      ) : null}
     </>
+  );
+}
+
+function AddChoice({
+  icon: Icon,
+  title,
+  hint,
+  onClick,
+}: {
+  icon: React.ComponentType<{ className?: string }>;
+  title: string;
+  hint: string;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="menuitem"
+      onClick={onClick}
+      className="flex w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-muted focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted"
+    >
+      <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-carbon-wash text-primary">
+        <Icon className="size-4.5" />
+      </span>
+      <span className="min-w-0">
+        <span className="block text-sm font-medium">{title}</span>
+        <span className="block text-xs text-muted-foreground">{hint}</span>
+      </span>
+    </button>
   );
 }
 
