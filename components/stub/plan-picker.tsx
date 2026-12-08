@@ -1,6 +1,7 @@
 "use client";
 
 import { Check, Loader2, Sparkles } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -94,7 +95,11 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
               {error}
             </p>
           ) : null}
-          <p className="mt-3 text-center text-xs text-muted-foreground">Secure checkout by Stripe. Stub never sees your card number.</p>
+          <p className="mt-3 text-center text-xs text-muted-foreground">
+            Secure checkout by Stripe. Stub never sees your card number. Renews until you cancel. See the{" "}
+            <Link href="/terms" className="underline underline-offset-2">Terms</Link> and{" "}
+            <Link href="/refunds" className="underline underline-offset-2">Refund Policy</Link>.
+          </p>
         </section>
 
         <section className="flex flex-col rounded-2xl border bg-card p-6 md:order-1">

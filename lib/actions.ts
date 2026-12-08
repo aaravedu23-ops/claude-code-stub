@@ -6,6 +6,7 @@ import { CATEGORY_ICONS, CARD_NETWORKS } from "@/lib/catalog";
 import { cleanCategoryName, colorForCategory, iconForCategory } from "@/lib/category-match";
 import { prisma } from "@/lib/db";
 import { isPlus } from "@/lib/plan";
+import { stripe } from "@/lib/stripe";
 import { dateFromInput, dateToInput, monthKey, parseMoney, shiftMonth } from "@/lib/format";
 import type { ReturnablePurchase } from "@/lib/types";
 import { sendMonthlyReport } from "@/lib/report";
@@ -711,10 +712,22 @@ export async function updateSettings(input: { name: string; monthlyEmails: boole
   return { ok: true };
 }
 
-/** Erases the account and everything in it (expenses, cards, categories, sessions). */
+/**
+ * Erases the account and everything in it (expenses, cards, categories, sessions).
+ * A running Stub Plus subscription is canceled first so it can't charge again.
+ */
 export async function deleteAccount(confirm: string): Promise<ActionResult> {
   const user = await requireUser();
   if (confirm.trim().toUpperCase() !== "DELETE") return fail("Type DELETE to confirm.");
+  const u = await prisma.user.findUnique({ where: { id: user.id }, select: { stripeSubscriptionId: true } });
+  if (u?.stripeSubscriptionId && stripe) {
+    try {
+      await stripe.subscriptions.cancel(u.stripeSubscriptionId);
+    } catch (err) {
+      console.error("Couldn't cancel subscription before deleting account", err);
+      return fail("Couldn't cancel your Stub Plus subscription. Cancel it in Manage billing first, then try again.");
+    }
+  }
   await prisma.user.delete({ where: { id: user.id } });
   return { ok: true };
 }

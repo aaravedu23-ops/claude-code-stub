@@ -652,7 +652,10 @@ export function StubWorld({ signedIn }: { signedIn: boolean }) {
               </Link>
             )}
           </div>
-          <p className="w-c__fine">Stub stores only the last four digits of your cards.</p>
+          <p className="w-c__fine">
+            Stub stores only the last four digits of your cards. <Link href="/terms">Terms</Link> · <Link href="/privacy">Privacy</Link> ·{" "}
+            <Link href="/refunds">Refunds</Link>
+          </p>
         </section>
       </main>
 

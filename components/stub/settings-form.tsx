@@ -174,7 +174,7 @@ function DeleteAccount() {
   return (
     <Panel title="Delete account">
       <p className="text-sm text-muted-foreground">
-        Erases your account and everything in it: expenses, receipts, cards and categories.
+        Erases your account and everything in it: expenses, receipts, cards and categories. If you pay for Stub Plus, it&apos;s canceled.
         This can&apos;t be undone.
       </p>
       {open ? (
