@@ -50,7 +50,7 @@ function schemaFor(categoryNames: string[]) {
               type: "string",
               enum: ["out", "in"],
               description:
-                "out: money leaving the account (purchases, fees, withdrawals, checks). in: money coming back (refunds, returns, credits, payments to the card, deposits)",
+                "out: money leaving the account (purchases, fees, withdrawals, checks). in: money coming back (refunds, returns, credits, payments to the card, deposits). Decide from which column the number is printed in (Debit/Withdrawals/Charges = out, Credit/Deposits/Payments = in), or from its sign. Most lines are purchases; 'in' is only for lines that are clearly money coming back.",
             },
             category: {
               type: "string",
@@ -89,7 +89,7 @@ async function readWithClaude(pdf: Buffer, categoryNames: string[]): Promise<Sta
             { type: "document", source: { type: "base64", media_type: "application/pdf", data: pdf.toString("base64") } },
             {
               type: "text",
-              text: `This is a bank or credit card statement. List every individual transaction from its activity sections, in order, for an expense tracker. Leave out balances, subtotals, totals, interest and fee summaries, and anything that isn't a single transaction. Use the statement period to fill in years that aren't printed. Today is ${new Date().toISOString().slice(0, 10)}.`,
+              text: `This is a bank or credit card statement. List every individual transaction from its activity sections, in order, for an expense tracker. Leave out balances, subtotals, totals, interest and fee summaries, and anything that isn't a single transaction. Use the statement period to fill in years that aren't printed. For each line, check which column its amount sits under: on a checking account a Debit or Withdrawal is money out, a Credit or Deposit is money in; on a credit card a charge is money out, a payment or credit is money in. When there is one signed Amount column, use its sign and how the running balance moves. Today is ${new Date().toISOString().slice(0, 10)}.`,
             },
           ],
         },
