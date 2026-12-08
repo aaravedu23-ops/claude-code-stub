@@ -20,7 +20,7 @@ async function loadUsers() {
   const [users, lastSeen, counts] = await Promise.all([
     prisma.user.findMany({
       orderBy: { createdAt: "desc" },
-      select: { id: true, name: true, email: true, createdAt: true, accounts: { select: { providerId: true } } },
+      select: { id: true, name: true, email: true, createdAt: true, founder: true, subscriptionStatus: true, planInterval: true, accounts: { select: { providerId: true } } },
     }),
     prisma.session.groupBy({ by: ["userId"], _max: { updatedAt: true } }),
     prisma.transaction.groupBy({ by: ["userId", "source"], _count: { _all: true } }),
@@ -43,25 +43,29 @@ async function loadUsers() {
     return s && now - s.getTime() < 7 * DAY;
   }).length;
   const usedIt = users.filter((u) => (tally.get(u.id)?.total ?? 0) > 0).length;
-  return { users, seen, tally, now, newThisWeek, activeThisWeek, usedIt };
+  const paying = users.filter((u) => u.subscriptionStatus === "active" || u.subscriptionStatus === "trialing" || u.subscriptionStatus === "past_due");
+  // Monthly revenue: yearly plans count as $40 / 12.
+  const mrr = paying.reduce((s, u) => s + (u.planInterval === "year" ? 4000 / 12 : 400), 0);
+  return { users, seen, tally, now, newThisWeek, activeThisWeek, usedIt, paying: paying.length, mrr };
 }
 
 /** Owner-only list of everyone who has signed up. Anyone else gets a 404, so the page doesn't reveal it exists. */
 export default async function AdminPage() {
   const me = await requireUser();
   if (!isAdmin(me.email)) notFound();
-  const { users, seen, tally, now, newThisWeek, activeThisWeek, usedIt } = await loadUsers();
+  const { users, seen, tally, now, newThisWeek, activeThisWeek, usedIt, paying, mrr } = await loadUsers();
 
   return (
     <PageBody>
       <PageHeader title="Users" description="Everyone who has signed up for Stub, newest first. Only you can see this page." />
 
-      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
         {[
           ["Total users", users.length, "Goal: 50"],
           ["New this week", newThisWeek, "Signed up in the last 7 days"],
           ["Active this week", activeThisWeek, "Signed in in the last 7 days"],
           ["Added an expense", usedIt, `${users.length ? Math.round((usedIt / users.length) * 100) : 0}% of users`],
+          ["Paying for Plus", paying, `About ${(mrr / 100).toFixed(2)} a month`],
         ].map(([label, value, hint]) => (
           <div key={label} className="rounded-2xl border bg-card p-4">
             <p className="text-xs text-muted-foreground">{label}</p>
@@ -72,13 +76,14 @@ export default async function AdminPage() {
       </div>
 
       <div className="overflow-x-auto rounded-2xl border bg-card">
-        <table className="w-full min-w-[760px] text-sm">
+        <table className="w-full min-w-[860px] text-sm">
           <thead className="border-b text-left text-xs text-muted-foreground">
             <tr>
               <th className="px-4 py-3 font-medium">User</th>
               <th className="px-4 py-3 font-medium">Signed up</th>
               <th className="px-4 py-3 font-medium">Last active</th>
               <th className="px-4 py-3 font-medium">Signs in with</th>
+              <th className="px-4 py-3 font-medium">Plan</th>
               <th className="px-4 py-3 text-right font-medium">Expenses</th>
               <th className="px-4 py-3 text-right font-medium">From statements</th>
               <th className="px-4 py-3 text-right font-medium">From receipts</th>
@@ -96,6 +101,9 @@ export default async function AdminPage() {
                   <td className="px-4 py-3">{when(u.createdAt)}</td>
                   <td className="px-4 py-3">{ago(seen.get(u.id) ?? null, now)}</td>
                   <td className="px-4 py-3">{u.accounts.some((a) => a.providerId === "google") ? "Google" : "Email"}</td>
+                  <td className="px-4 py-3">
+                    {u.founder ? "Founder" : u.subscriptionStatus && u.subscriptionStatus !== "canceled" ? `Plus (${u.planInterval === "year" ? "yearly" : "monthly"})` : "Free"}
+                  </td>
                   <td className="num px-4 py-3 text-right">{t.total}</td>
                   <td className="num px-4 py-3 text-right">{t.statement}</td>
                   <td className="num px-4 py-3 text-right">{t.receipt}</td>

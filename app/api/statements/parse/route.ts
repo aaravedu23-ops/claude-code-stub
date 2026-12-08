@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { isPlus } from "@/lib/plan";
 import { STATEMENT_MODEL, fallbackFor } from "@/lib/ai-models";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -150,7 +151,8 @@ export async function POST(request: Request) {
   const pdf = Buffer.from(await file.arrayBuffer());
   if (pdf.subarray(0, 5).toString() !== "%PDF-") return Response.json({ error: "That file isn't a PDF." }, { status: 400 });
 
-  const useAi = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  // AI reading is a Stub Plus feature; everyone else gets the regular text reader.
+  const useAi = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) && (await isPlus(session.user.id));
   let result: StatementParseResult | { error: string; status: number };
   if (useAi) {
     const categories = await prisma.category.findMany({

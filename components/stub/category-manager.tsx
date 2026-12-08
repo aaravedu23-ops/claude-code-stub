@@ -1,6 +1,7 @@
 "use client";
 
-import { Archive, Loader2, Plus } from "lucide-react";
+import { Archive, Loader2, Lock, Plus } from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -18,7 +19,7 @@ import { ColorSwatches } from "./expense-sheet";
 
 type Row = CategoryOption & { spent: number };
 
-export function CategoryManager({ categories }: { categories: Row[] }) {
+export function CategoryManager({ categories, plus }: { categories: Row[]; plus: boolean }) {
   const [editing, setEditing] = useState<Row | "new" | null>(null);
 
   return (
@@ -75,6 +76,7 @@ export function CategoryManager({ categories }: { categories: Row[] }) {
               category={editing === "new" ? null : editing}
               nextColor={CATEGORY_COLORS[categories.length % (CATEGORY_COLORS.length - 1)]}
               onDone={() => setEditing(null)}
+              plus={plus}
             />
           ) : null}
         </DialogContent>
@@ -83,7 +85,7 @@ export function CategoryManager({ categories }: { categories: Row[] }) {
   );
 }
 
-function CategoryForm({ category, nextColor, onDone }: { category: Row | null; nextColor: string; onDone: () => void }) {
+function CategoryForm({ category, nextColor, onDone, plus }: { category: Row | null; nextColor: string; onDone: () => void; plus: boolean }) {
   const router = useRouter();
   const [name, setName] = useState(category?.name ?? "");
   const [icon, setIcon] = useState(category?.icon ?? "other");
@@ -167,8 +169,16 @@ function CategoryForm({ category, nextColor, onDone }: { category: Row | null; n
         </Label>
         <div className="relative w-40">
           <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground">$</span>
-          <Input id="cat-budget" inputMode="decimal" placeholder="0" className="num pl-6" value={budget} onChange={(e) => setBudget(e.target.value)} />
+          <Input id="cat-budget" inputMode="decimal" placeholder="0" className="num pl-6" value={budget} onChange={(e) => setBudget(e.target.value)} disabled={!plus} />
         </div>
+        {!plus ? (
+          <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+            <Lock className="size-3.5" /> Budgets are part of{" "}
+            <Link href="/plus?feature=budgets" className="font-medium text-primary underline underline-offset-2">
+              Stub Plus
+            </Link>
+          </p>
+        ) : null}
       </div>
 
       {error ? (

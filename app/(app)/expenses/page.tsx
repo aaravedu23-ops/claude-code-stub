@@ -1,4 +1,4 @@
-import { FileUp } from "lucide-react";
+import { Download, FileUp, Lock } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -11,6 +11,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { prisma } from "@/lib/db";
 import { dayLabel, money, monthKey, monthLabel, parseMonthKey } from "@/lib/format";
 import { findPossibleDuplicates, listMonthTxns, type ListedTxn } from "@/lib/queries";
+import { isPlus } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Expenses" };
@@ -33,7 +34,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
     source: show && show !== "dupes" ? show : undefined,
   };
 
-  const [listed, dupes, categories, cards] = await Promise.all([
+  const [listed, dupes, categories, cards, plus] = await Promise.all([
     listMonthTxns(user.id, month, filters),
     findPossibleDuplicates(user.id, month),
     prisma.category.findMany({
@@ -46,6 +47,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
       orderBy: { createdAt: "asc" },
       select: { id: true, nickname: true, issuer: true, network: true, last4: true, color: true, holderName: true, expMonth: true, expYear: true },
     }),
+    isPlus(user.id),
   ]);
 
   // Mark likely double entries, and narrow to them when asked.
@@ -81,6 +83,14 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
               <FileUp />
               Import statement
             </Link>
+            <a
+              href={plus ? `/api/export?month=${monthKey(month)}` : "/plus?feature=export"}
+              className={buttonVariants({ variant: "outline", className: "bg-card" })}
+              {...(plus ? { download: true } : {})}
+            >
+              {plus ? <Download /> : <Lock />}
+              Export
+            </a>
             <ScanReceiptButton />
             <AddExpenseButton />
           </>

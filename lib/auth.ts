@@ -5,6 +5,7 @@ import { emailOTP } from "better-auth/plugins/email-otp";
 import { prisma } from "@/lib/db";
 import { appUrl, vercelOrigins } from "@/lib/app-url";
 import { emailShell, sendEmail } from "@/lib/email";
+import { grantFounderIfEarly } from "@/lib/plan";
 import { sendSignupAlert } from "@/lib/signup-alert";
 
 export const googleEnabled = Boolean(
@@ -35,6 +36,7 @@ export const auth = betterAuth({
     user: {
       create: {
         after: async (user) => {
+          await grantFounderIfEarly(user.id);
           await sendSignupAlert(user);
         },
       },

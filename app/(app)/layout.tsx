@@ -1,12 +1,17 @@
 import { AppNav } from "@/components/stub/app-nav";
 import { ExpenseSheetProvider } from "@/components/stub/expense-sheet";
 import { HelpChat } from "@/components/stub/help-chat";
+import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { getPlan } from "@/lib/plan";
 import { ensureDefaults, requireUser } from "@/lib/session";
 
 export default async function AppLayout({ children }: LayoutProps<"/">) {
   const user = await requireUser();
   await ensureDefaults(user.id);
+  const plan = await getPlan(user.id);
+  // New accounts pick Free or Plus first (Google sign-ups land here straight from Google).
+  if (!plan.planChosen) redirect("/welcome");
 
   const [categories, cards, merchants] = await Promise.all([
     prisma.category.findMany({
@@ -39,7 +44,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   ]);
 
   // Help chat costs money per question, so it stays off until HELP_CHAT=on is set (plus an Anthropic key).
-  const helpEnabled = process.env.HELP_CHAT === "on" && !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  // It's also a Stub Plus feature.
+  const helpEnabled = plan.plus && process.env.HELP_CHAT === "on" && !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
   return (
     <ExpenseSheetProvider categories={categories} cards={cards} merchants={merchants.map((m) => ({ name: m.merchant, categoryId: m.categoryId }))}>

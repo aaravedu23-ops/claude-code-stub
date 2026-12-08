@@ -1,18 +1,38 @@
-import { Users } from "lucide-react";
+import { Sparkles, Users } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
+import { ManageBillingButton } from "@/components/stub/plan-picker";
 import { buttonVariants } from "@/components/ui/button";
 import { isAdmin } from "@/lib/admin";
 import { SettingsForm } from "@/components/stub/settings-form";
 import { prisma } from "@/lib/db";
 import { emailEnabled } from "@/lib/email";
+import { getPlan, type Plan } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
+import { stripe, syncSubscription } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Settings" };
 
-export default async function SettingsPage() {
+const day = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+
+export default async function SettingsPage({ searchParams }: PageProps<"/settings">) {
   const user = await requireUser();
+  const { plus: justPaid } = await searchParams;
+
+  let plan = await getPlan(user.id);
+  // Back from Stripe checkout: pull the subscription now instead of waiting for the webhook.
+  if (justPaid === "welcome" && !plan.plus && stripe) {
+    const u = await prisma.user.findUnique({ where: { id: user.id }, select: { stripeCustomerId: true } });
+    if (u?.stripeCustomerId) {
+      const subs = await stripe.subscriptions.list({ customer: u.stripeCustomerId, limit: 1 }).catch(() => null);
+      if (subs?.data[0]) {
+        await syncSubscription(subs.data[0]);
+        plan = await getPlan(user.id);
+      }
+    }
+  }
+
   const [settings, accounts] = await Promise.all([
     prisma.user.findUnique({ where: { id: user.id }, select: { name: true, monthlyEmails: true } }),
     prisma.account.findMany({ where: { userId: user.id }, select: { providerId: true } }),
@@ -31,6 +51,12 @@ export default async function SettingsPage() {
           ) : null
         }
       />
+      {justPaid === "welcome" && plan.paid ? (
+        <p className="mb-6 rounded-xl border border-primary/20 bg-carbon-wash px-4 py-3 text-sm">
+          Welcome to Stub Plus! Every Plus feature is unlocked.
+        </p>
+      ) : null}
+      <PlanSection plan={plan} />
       <SettingsForm
         name={settings?.name ?? ""}
         email={user.email}
@@ -39,5 +65,45 @@ export default async function SettingsPage() {
         emailConfigured={emailEnabled}
       />
     </PageBody>
+  );
+}
+
+function PlanSection({ plan }: { plan: Plan }) {
+  let title: string;
+  let detail: string;
+  if (plan.founder) {
+    title = "Stub Plus · Founding member";
+    detail = "You're one of Stub's first 50 users, so Plus is free for life.";
+  } else if (plan.paid) {
+    title = `Stub Plus · ${plan.interval === "year" ? "$40 a year" : "$4 a month"}`;
+    detail = plan.periodEnd
+      ? plan.cancelAtEnd
+        ? `Canceled. You keep Plus until ${day(plan.periodEnd)}.`
+        : `Renews ${day(plan.periodEnd)}.`
+      : "Active.";
+  } else {
+    title = "Free";
+    detail = "Upgrade for AI receipt scanning, AI statement reading, budgets, exports and help chat.";
+  }
+
+  return (
+    <section className="mb-8 rounded-2xl border bg-card p-5">
+      <p className="text-xs font-medium text-muted-foreground">Your plan</p>
+      <p className="mt-1 flex items-center gap-2 text-lg font-medium">
+        {plan.plus ? <Sparkles className="size-4 text-primary" /> : null}
+        {title}
+      </p>
+      <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
+      <div className="mt-4">
+        {plan.plus && !plan.founder && plan.hasCustomer ? (
+          <ManageBillingButton />
+        ) : !plan.plus ? (
+          <Link href="/plus" className={buttonVariants()}>
+            <Sparkles />
+            Upgrade to Stub Plus
+          </Link>
+        ) : null}
+      </div>
+    </section>
   );
 }

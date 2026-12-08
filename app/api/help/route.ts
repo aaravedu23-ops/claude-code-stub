@@ -1,4 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
+import { isPlus } from "@/lib/plan";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
 import { HELP_GUIDE } from "@/lib/help-guide";
@@ -50,6 +51,8 @@ export async function POST(request: Request) {
   if (process.env.HELP_CHAT !== "on" || !(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN)) {
     return Response.json({ error: "Help chat isn't set up on this server yet." }, { status: 503 });
   }
+
+  if (!(await isPlus(session.user.id))) return Response.json({ error: "Help chat is part of Stub Plus." }, { status: 402 });
 
   const parsed = body.safeParse(await request.json().catch(() => null));
   if (!parsed.success) return Response.json({ error: "Messages must be under 2,000 characters." }, { status: 400 });

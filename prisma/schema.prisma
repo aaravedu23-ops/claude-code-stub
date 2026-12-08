@@ -19,6 +19,21 @@ model User {
   updatedAt     DateTime  @updatedAt
   monthlyEmails Boolean   @default(true)
 
+  // ---------- Stub Plus ----------
+  /// One of the first 50 accounts: Plus free for life.
+  founder              Boolean   @default(false)
+  /// Set once the user has seen the Free-or-Plus step after signing up.
+  planChosen           Boolean   @default(false)
+  stripeCustomerId     String?   @unique
+  stripeSubscriptionId String?
+  /// Stripe subscription status: active, trialing, past_due, canceled, ...
+  subscriptionStatus   String?
+  /// "month" or "year"
+  planInterval         String?
+  /// When the current paid period ends (renews or, if canceled, stops).
+  planPeriodEnd        DateTime?
+  planCancelAtEnd      Boolean   @default(false)
+
   sessions     Session[]
   accounts     Account[]
   categories   Category[]

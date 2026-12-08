@@ -3,6 +3,7 @@ import { CategoryManager } from "@/components/stub/category-manager";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
 import { prisma } from "@/lib/db";
 import { monthRange } from "@/lib/format";
+import { isPlus } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Categories" };
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Categories" };
 export default async function CategoriesPage() {
   const user = await requireUser();
   const { from, to } = monthRange(new Date());
-  const [categories, sums] = await Promise.all([
+  const [categories, sums, plus] = await Promise.all([
     prisma.category.findMany({
       where: { userId: user.id, archived: false },
       orderBy: { createdAt: "asc" },
@@ -21,6 +22,7 @@ export default async function CategoriesPage() {
       where: { userId: user.id, date: { gte: from, lt: to } },
       _sum: { amount: true },
     }),
+    isPlus(user.id),
   ]);
 
   const spent: Record<string, number> = {};
@@ -32,7 +34,7 @@ export default async function CategoriesPage() {
   return (
     <PageBody className="max-w-3xl">
       <PageHeader title="Categories" description="Rename the defaults, add your own, and set budgets where they help." />
-      <CategoryManager categories={categories.map((c) => ({ ...c, spent: spent[c.id] ?? 0 }))} />
+      <CategoryManager categories={categories.map((c) => ({ ...c, spent: spent[c.id] ?? 0 }))} plus={plus} />
     </PageBody>
   );
 }

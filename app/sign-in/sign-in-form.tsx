@@ -76,8 +76,8 @@ export function SignInForm({
     setCode("");
   }
 
-  function done() {
-    router.push("/overview");
+  function done(path = "/overview") {
+    router.push(path);
     router.refresh();
   }
 
@@ -129,7 +129,7 @@ export function SignInForm({
       const { error } = await authClient.signUp.email({ email, password, name });
       setPending(null);
       if (error) return err(explain(error, mode));
-      return done();
+      return done("/welcome");
     }
 
     // reset

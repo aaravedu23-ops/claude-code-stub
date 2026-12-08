@@ -5,6 +5,7 @@ import { z } from "zod";
 import { CATEGORY_ICONS, CARD_NETWORKS } from "@/lib/catalog";
 import { cleanCategoryName, colorForCategory, iconForCategory } from "@/lib/category-match";
 import { prisma } from "@/lib/db";
+import { isPlus } from "@/lib/plan";
 import { dateFromInput, dateToInput, monthKey, parseMoney, shiftMonth } from "@/lib/format";
 import type { ReturnablePurchase } from "@/lib/types";
 import { sendMonthlyReport } from "@/lib/report";
@@ -593,14 +594,15 @@ export async function createCategory(input: CategoryInput): Promise<ActionResult
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const b = parseBudget(parsed.data.budget);
   if ("error" in b) return fail(b.error!);
+  const plus = await isPlus(user.id);
   const clash = await prisma.category.findFirst({ where: { userId: user.id, name: parsed.data.name } });
   if (clash && !clash.archived) return fail(`You already have a category called ${parsed.data.name}.`);
   const cat = clash
     ? await prisma.category.update({
         where: { id: clash.id },
-        data: { ...parsed.data, budget: b.budget, archived: false },
+        data: { ...parsed.data, budget: plus ? b.budget : undefined, archived: false },
       })
-    : await prisma.category.create({ data: { ...parsed.data, budget: b.budget, userId: user.id } });
+    : await prisma.category.create({ data: { ...parsed.data, budget: plus ? b.budget : null, userId: user.id } });
   refresh();
   return { ok: true, id: cat.id };
 }
@@ -611,13 +613,15 @@ export async function updateCategory(id: string, input: CategoryInput): Promise<
   if (!parsed.success) return fail(parsed.error.issues[0].message);
   const b = parseBudget(parsed.data.budget);
   if ("error" in b) return fail(b.error!);
+  const plus = await isPlus(user.id);
   const clash = await prisma.category.findFirst({
     where: { userId: user.id, name: parsed.data.name, NOT: { id } },
   });
   if (clash) return fail(`You already have a category called ${parsed.data.name}.`);
   const { count } = await prisma.category.updateMany({
     where: { id, userId: user.id },
-    data: { ...parsed.data, budget: b.budget },
+    // Budgets are a Stub Plus feature: free accounts can't set or change them.
+    data: { ...parsed.data, budget: plus ? b.budget : undefined },
   });
   if (count === 0) return fail("That category no longer exists.");
   refresh();
