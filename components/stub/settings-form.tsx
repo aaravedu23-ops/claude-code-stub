@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, LogOut, Send, Shapes } from "lucide-react";
+import { Loader2, LogOut, Send, Shapes, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
-import { sendReportNow, updateSettings } from "@/lib/actions";
+import { deleteAccount, sendReportNow, updateSettings } from "@/lib/actions";
 import { authClient } from "@/lib/auth-client";
 import { Panel } from "./page-header";
 
@@ -144,6 +144,64 @@ export function SettingsForm({
           </Button>
         </div>
       </Panel>
+
+      <DeleteAccount />
     </div>
+  );
+}
+
+function DeleteAccount() {
+  const router = useRouter();
+  const [open, setOpen] = useState(false);
+  const [confirm, setConfirm] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, startTransition] = useTransition();
+
+  function remove() {
+    setError(null);
+    startTransition(async () => {
+      const res = await deleteAccount(confirm);
+      if (!res.ok) {
+        setError(res.error);
+        return;
+      }
+      await authClient.signOut().catch(() => null);
+      router.push("/");
+      router.refresh();
+    });
+  }
+
+  return (
+    <Panel title="Delete account">
+      <p className="text-sm text-muted-foreground">
+        Erases your account and everything in it: expenses, receipts, cards and categories.
+        This can&apos;t be undone.
+      </p>
+      {open ? (
+        <div className="mt-4 flex flex-col gap-2">
+          <Label htmlFor="delete-confirm">Type DELETE to confirm</Label>
+          <div className="flex flex-col gap-2 sm:flex-row">
+            <Input id="delete-confirm" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="off" className="sm:w-48" />
+            <Button variant="destructive" onClick={remove} disabled={pending || confirm.trim().toUpperCase() !== "DELETE"}>
+              {pending ? <Loader2 className="animate-spin" /> : <Trash2 />}
+              Delete my account
+            </Button>
+            <Button variant="ghost" onClick={() => setOpen(false)} disabled={pending}>
+              Cancel
+            </Button>
+          </div>
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+        </div>
+      ) : (
+        <Button variant="outline" className="mt-4 bg-card text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
+          <Trash2 />
+          Delete account
+        </Button>
+      )}
+    </Panel>
   );
 }

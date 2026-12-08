@@ -707,6 +707,14 @@ export async function updateSettings(input: { name: string; monthlyEmails: boole
   return { ok: true };
 }
 
+/** Erases the account and everything in it (expenses, cards, categories, sessions). */
+export async function deleteAccount(confirm: string): Promise<ActionResult> {
+  const user = await requireUser();
+  if (confirm.trim().toUpperCase() !== "DELETE") return fail("Type DELETE to confirm.");
+  await prisma.user.delete({ where: { id: user.id } });
+  return { ok: true };
+}
+
 /** Sends last month's report right away, so people can see what the monthly email looks like. */
 export async function sendReportNow(): Promise<ActionResult> {
   const user = await requireUser();
