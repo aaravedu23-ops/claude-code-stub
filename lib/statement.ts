@@ -443,7 +443,7 @@ export function rowsFromGrid(grid: Cell[][], mapping: ColumnMapping): { rows: St
 
 // ---------- PDF text (used when receipt AI isn't set up) ----------
 
-const LINE_AMOUNT = /(-|−)?\$?\(?(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})\)?(-|\s?CR\b)?/gi;
+const LINE_AMOUNT = /(-|−|\+)?\$?\(?(\d{1,3}(?:,\d{3})*|\d+)\.(\d{2})\)?(-|\s?CR\b)?/gi;
 
 /**
  * Reads transactions out of a statement's plain text: lines that start with a
@@ -465,12 +465,14 @@ export function rowsFromText(raw: string, today = new Date()): StatementRow[] {
   const endMonth = (end ?? today).getMonth() + 1;
 
   let section: "out" | "in" | null = null;
-  const rows: StatementRow[] = [];
+  const found: (StatementRow & { negative: boolean; section: "out" | "in" | null })[] = [];
   for (const line of lines) {
     const lower = line.toLowerCase();
     if (!/\d\.\d{2}/.test(line) || /^(?:total|subtotal)\b/i.test(line)) {
-      if (/payments?(?:,| and) (?:other )?credits|credits?\b.*\breturns?|deposits?(?: and (?:other )?(?:additions|credits))?|additions|money in/.test(lower)) section = "in";
-      else if (/\bpurchases?\b|withdrawals|debits|charges|checks paid|\bfees\b|money out|card transactions|spending/.test(lower)) section = "out";
+      const isIn = /payments?(?:,| and) (?:other )?credits|credits?\b.*\breturns?|deposits?(?: and (?:other )?(?:additions|credits))?|additions|money in/.test(lower);
+      const isOut = /\bpurchases?\b|withdrawals|debits|charges|checks paid|\bfees\b|money out|card transactions|spending/.test(lower);
+      // A line naming both ("Deposits  Withdrawals" summary labels, "Debits Credits" column headings) isn't a section heading.
+      if (isIn !== isOut) section = isIn ? "in" : "out";
       continue;
     }
     const dm = line.match(/^(\d{1,2}[/-]\d{1,2}(?:[/-]\d{2,4})?|[A-Z][a-z]{2}\.? \d{1,2}(?:, \d{4})?|\d{4}-\d{2}-\d{2})\s+/);
@@ -481,10 +483,10 @@ export function rowsFromText(raw: string, today = new Date()): StatementRow[] {
     const amounts = [...rest.matchAll(LINE_AMOUNT)];
     if (!amounts.length) continue;
     // With two amounts on a line, the last is usually the running balance.
-    const pick = amounts.length >= 2 && section !== null ? amounts[amounts.length - 2] : amounts[amounts.length - 1];
+    const pick = amounts.length >= 2 ? amounts[amounts.length - 2] : amounts[amounts.length - 1];
     const cents = Number(pick[2].replace(/,/g, "")) * 100 + Number(pick[3]);
     if (!cents) continue;
-    const negative = !!pick[1] || /\(/.test(pick[0]) || !!pick[4];
+    const negative = (!!pick[1] && pick[1] !== "+") || /\(/.test(pick[0]) || !!pick[4];
     const description = rest.slice(0, pick.index).replace(/\s+/g, " ").trim();
     if (!/[A-Za-z]{2}/.test(description)) continue;
 
@@ -496,10 +498,21 @@ export function rowsFromText(raw: string, today = new Date()): StatementRow[] {
     }
     if (!date) continue;
 
-    const direction: "out" | "in" = negative ? "in" : (section ?? "out");
-    rows.push({ date, description: description.slice(0, 200), amount: cents, direction });
+    found.push({ date, description: description.slice(0, 200), amount: cents, direction: "out", negative, section });
   }
-  return rows;
+
+  // Which way a minus sign points depends on the statement: card statements mark credits with a minus,
+  // bank statements mark money going out. Most lines on a statement are spending, so when most
+  // amounts are negative, negative means money out.
+  const negatives = found.filter((r) => r.negative).length;
+  const minusIsOut = negatives > found.length / 2;
+  return found.map(({ negative, section: sec, ...row }) => {
+    let direction: "out" | "in";
+    if (minusIsOut) direction = negative ? "out" : "in";
+    else if (negative) direction = "in";
+    else direction = sec ?? (/\b(?:return|refund)\b/i.test(row.description) ? "in" : "out");
+    return { ...row, direction };
+  });
 }
 
 // ---------- Fingerprints ----------
