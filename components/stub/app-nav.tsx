@@ -39,7 +39,6 @@ export function AppNav({
     setAddOpen(false);
     action();
   };
-  useEffect(() => setAddOpen(false), [pathname]);
   useEffect(() => {
     if (!addOpen) return;
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setAddOpen(false);
