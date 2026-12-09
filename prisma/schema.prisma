@@ -33,6 +33,8 @@ model User {
   /// When the current paid period ends (renews or, if canceled, stops).
   planPeriodEnd        DateTime?
   planCancelAtEnd      Boolean   @default(false)
+  /// The planPeriodEnd we already sent a renewal reminder for.
+  renewalRemindedFor   DateTime?
 
   sessions     Session[]
   accounts     Account[]

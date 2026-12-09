@@ -62,15 +62,14 @@ export async function emailPaymentFailed(customerId: string, o: { amount: number
   });
 }
 
-export async function emailRenewalReminder(customerId: string, o: { amount: number; on: Date | null }) {
-  const u = await customer(customerId);
-  if (!u) return;
-  const when = o.on ?? u.planPeriodEnd;
-  await send(u.email, {
-    subject: "Your Stub Plus yearly plan renews soon",
+/** Sent by the daily renewals job: 3 days before a monthly plan renews, 30 days before a yearly one. */
+export async function emailRenewalReminder(to: string, o: { amount: number; on: Date; interval: string }) {
+  const yearly = o.interval === "year";
+  await send(to, {
+    subject: `Your Stub Plus ${plan(o.interval)} plan renews on ${day(o.on)}`,
     lines: [
-      `Heads up: your Stub Plus yearly plan renews${when ? ` on <strong>${day(when)}</strong>` : " soon"} for <strong>${money(o.amount)}</strong>.`,
-      "Nothing to do if you want to keep it. To cancel or switch to monthly, open Settings, then Manage billing, before that date.",
+      `Heads up: your Stub Plus ${plan(o.interval)} plan renews on <strong>${day(o.on)}</strong> for <strong>${money(o.amount)}</strong>, charged to the card on file.`,
+      `Nothing to do if you want to keep it. To cancel${yearly ? " or switch to monthly" : " or switch to yearly (2 months free)"}, open Settings, then Manage billing, before that date.`,
     ],
     cta: { href: settings(), label: "Manage my plan" },
   });

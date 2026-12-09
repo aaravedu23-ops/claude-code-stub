@@ -4,7 +4,6 @@ import {
   emailPaymentFailed,
   emailPaymentReceived,
   emailPlanEnded,
-  emailRenewalReminder,
   emailRenewalResumed,
 } from "@/lib/billing-emails";
 import { prisma } from "@/lib/db";
@@ -107,16 +106,5 @@ async function handle(event: Stripe.Event) {
       break;
     }
 
-    case "invoice.upcoming": {
-      // Renewal reminders go to yearly plans (some states require one before a yearly plan renews).
-      const inv = event.data.object;
-      const customerId = idOf(inv.customer);
-      if (!customerId) break;
-      const u = await prisma.user.findUnique({ where: { stripeCustomerId: customerId }, select: { planInterval: true, planCancelAtEnd: true } });
-      if (u?.planInterval === "year" && !u.planCancelAtEnd) {
-        await emailRenewalReminder(customerId, { amount: inv.amount_due, on: date(inv.next_payment_attempt) });
-      }
-      break;
-    }
   }
 }
