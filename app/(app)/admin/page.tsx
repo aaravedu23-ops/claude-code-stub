@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
 import { isAdmin } from "@/lib/admin";
@@ -53,11 +54,22 @@ async function loadUsers() {
 export default async function AdminPage() {
   const me = await requireUser();
   if (!isAdmin(me.email)) notFound();
-  const { users, seen, tally, now, newThisWeek, activeThisWeek, usedIt, paying, mrr } = await loadUsers();
+  const [{ users, seen, tally, now, newThisWeek, activeThisWeek, usedIt, paying, mrr }, pendingRefunds] = await Promise.all([
+    loadUsers(),
+    prisma.refundRequest.count({ where: { status: "pending" } }),
+  ]);
 
   return (
     <PageBody>
-      <PageHeader title="Users" description="Everyone who has signed up for Stub, newest first. Only you can see this page." />
+      <PageHeader
+        title="Users"
+        description="Everyone who has signed up for Stub, newest first. Only you can see this page."
+        actions={
+          <Link href="/admin/refunds" className="inline-flex h-9 items-center rounded-lg border bg-card px-3.5 text-sm font-medium hover:bg-muted">
+            Refund requests{pendingRefunds ? ` (${pendingRefunds} waiting)` : ""}
+          </Link>
+        }
+      />
 
       <div className="mb-8 grid grid-cols-2 gap-3 md:grid-cols-5">
         {[

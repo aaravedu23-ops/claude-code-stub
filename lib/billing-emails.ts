@@ -1,0 +1,155 @@
+import "server-only";
+import { ADMINS } from "@/lib/admin";
+import { appUrl } from "@/lib/app-url";
+import { prisma } from "@/lib/db";
+import { emailShell, sendEmail } from "@/lib/email";
+
+const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
+const day = (d: Date) => d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
+const escape = (s: string) =>
+  s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
+const button = (href: string, label: string) =>
+  `<p style="margin:20px 0 0"><a href="${href}" style="display:inline-block;background:#2f45c9;color:#fff;text-decoration:none;padding:10px 18px;border-radius:8px;font-weight:600">${label}</a></p>`;
+
+type Mail = { subject: string; lines: string[]; cta?: { href: string; label: string } };
+
+/** Sends one billing email. Failures are logged, never thrown, so a webhook or refund never fails over an email. */
+async function send(to: string, mail: Mail) {
+  try {
+    const html = emailShell(
+      mail.lines.map((l) => `<p style="margin:0 0 12px">${l}</p>`).join("") + (mail.cta ? button(mail.cta.href, mail.cta.label) : ""),
+    );
+    const text = mail.lines.map((l) => l.replace(/<[^>]+>/g, "")).join("\n\n") + (mail.cta ? `\n\n${mail.cta.label}: ${mail.cta.href}` : "");
+    await sendEmail({ to, subject: mail.subject, html, text });
+  } catch (err) {
+    console.error(`Billing email "${mail.subject}" failed`, err);
+  }
+}
+
+async function customer(customerId: string) {
+  return prisma.user.findUnique({ where: { stripeCustomerId: customerId }, select: { email: true, name: true, planPeriodEnd: true, planInterval: true } });
+}
+
+const settings = () => `${appUrl()}/settings`;
+const plan = (interval: string | null | undefined) => (interval === "year" ? "yearly" : "monthly");
+
+export async function emailPaymentReceived(customerId: string, o: { amount: number; first: boolean; interval?: string | null; periodEnd?: Date | null; invoiceUrl?: string | null }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: o.first ? "Welcome to Stub Plus: payment received" : "Your Stub Plus renewal: payment received",
+    lines: [
+      o.first ? "Thanks for getting Stub Plus! Every Plus feature is now unlocked." : "Your Stub Plus subscription renewed.",
+      `We charged <strong>${money(o.amount)}</strong> for your ${plan(o.interval ?? u.planInterval)} plan.${o.periodEnd ? ` It's paid through ${day(o.periodEnd)}.` : ""}`,
+      ...(o.invoiceUrl ? [`<a href="${o.invoiceUrl}">View or download your receipt</a>`] : []),
+      "You can change plans or cancel any time in Settings.",
+    ],
+    cta: { href: settings(), label: "Open Settings" },
+  });
+}
+
+export async function emailPaymentFailed(customerId: string, o: { amount: number; nextTry?: Date | null }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: "Action needed: your Stub Plus payment didn't go through",
+    lines: [
+      `We couldn't charge <strong>${money(o.amount)}</strong> for Stub Plus. This usually means the card expired or was declined.`,
+      o.nextTry ? `We'll try again on ${day(o.nextTry)}. Update your card before then to keep Plus.` : "Update your card to keep Plus.",
+      "Open Settings, then Manage billing, to update your payment method.",
+    ],
+    cta: { href: settings(), label: "Update my card" },
+  });
+}
+
+export async function emailRenewalReminder(customerId: string, o: { amount: number; on: Date | null }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  const when = o.on ?? u.planPeriodEnd;
+  await send(u.email, {
+    subject: "Your Stub Plus yearly plan renews soon",
+    lines: [
+      `Heads up: your Stub Plus yearly plan renews${when ? ` on <strong>${day(when)}</strong>` : " soon"} for <strong>${money(o.amount)}</strong>.`,
+      "Nothing to do if you want to keep it. To cancel or switch to monthly, open Settings, then Manage billing, before that date.",
+    ],
+    cta: { href: settings(), label: "Manage my plan" },
+  });
+}
+
+export async function emailCancellationConfirmed(customerId: string, o: { until: Date | null }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: "Your Stub Plus cancellation is confirmed",
+    lines: [
+      "You canceled Stub Plus. You won't be charged again.",
+      o.until ? `You keep every Plus feature until <strong>${day(o.until)}</strong>. After that your account switches to Free and all your data stays.` : "Your account will switch to Free at the end of the period you paid for, and all your data stays.",
+      "Changed your mind? You can turn renewal back on in Settings, then Manage billing.",
+    ],
+    cta: { href: settings(), label: "Open Settings" },
+  });
+}
+
+export async function emailRenewalResumed(customerId: string, o: { on: Date | null }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: "Stub Plus will keep renewing",
+    lines: [`You turned renewal back on. Stub Plus continues${o.on ? ` and renews on ${day(o.on)}` : ""}.`],
+    cta: { href: settings(), label: "Open Settings" },
+  });
+}
+
+export async function emailPlanEnded(customerId: string) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: "Your Stub Plus plan has ended",
+    lines: [
+      "Your Stub Plus plan has ended and your account is now on Free. All your expenses, cards and categories are still there.",
+      "You can come back to Plus any time from Settings.",
+    ],
+    cta: { href: `${appUrl()}/plus`, label: "See Stub Plus" },
+  });
+}
+
+// ---------- Refunds ----------
+
+export async function emailRefundReceived(to: string, o: { amount: number }) {
+  await send(to, {
+    subject: "We got your Stub Plus refund request",
+    lines: [`We received your request to refund <strong>${money(o.amount)}</strong>. It'll be reviewed within a few days, and you'll get an email with the decision.`],
+  });
+}
+
+export async function emailRefundToOwner(o: { email: string; amount: number; reason: string }) {
+  for (const to of ADMINS) {
+    await send(to, {
+      subject: `New refund request: ${money(o.amount)}`,
+      lines: [`${escape(o.email)} asked for a refund of <strong>${money(o.amount)}</strong> (${o.reason === "after_cancel" ? "charged after canceling" : "changed their mind"}).`],
+      cta: { href: `${appUrl()}/admin/refunds`, label: "Review it" },
+    });
+  }
+}
+
+export async function emailRefundApproved(to: string, o: { amount: number; note?: string | null }) {
+  await send(to, {
+    subject: "Your Stub Plus refund is approved",
+    lines: [
+      `Your refund of <strong>${money(o.amount)}</strong> is approved. It goes back to the card you paid with and usually shows up within 5 to 10 business days.`,
+      ...(o.note ? [escape(o.note)] : []),
+      "Your Stub Plus plan has been canceled, and your account is on Free. All your data stays.",
+    ],
+  });
+}
+
+export async function emailRefundDenied(to: string, o: { amount: number; note: string }) {
+  await send(to, {
+    subject: "About your Stub Plus refund request",
+    lines: [
+      `Your request to refund <strong>${money(o.amount)}</strong> wasn't approved.`,
+      escape(o.note),
+      `You can read the full policy at <a href="${appUrl()}/refunds">${appUrl().replace(/^https?:\/\//, "")}/refunds</a>.`,
+    ],
+  });
+}

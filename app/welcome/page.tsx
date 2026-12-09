@@ -29,7 +29,7 @@ export default async function WelcomePage() {
             </p>
             <h1 className="mt-2 text-4xl">You get Stub Plus free.</h1>
             <p className="mt-3 text-muted-foreground">
-              You&apos;re one of Stub&apos;s first 50 users. As a thank-you, every Plus feature is yours for as long as Stub runs. No card needed.
+              Only Stub&apos;s first 50 accounts get this, and you&apos;re one of them. As a thank-you, every Plus feature is yours for as long as Stub runs. No card needed.
             </p>
             <ul className="mt-6 flex flex-col gap-3 rounded-2xl border bg-card p-5">
               {PLUS_FEATURES.map((f) => (

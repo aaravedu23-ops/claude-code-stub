@@ -94,13 +94,18 @@ function PlanSection({ plan }: { plan: Plan }) {
         {title}
       </p>
       <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
-      <div className="mt-4">
+      <div className="mt-4 flex flex-wrap items-start gap-3">
         {plan.plus && !plan.founder && plan.hasCustomer ? (
           <ManageBillingButton />
         ) : !plan.plus ? (
           <Link href="/plus" className={buttonVariants()}>
             <Sparkles />
             Upgrade to Stub Plus
+          </Link>
+        ) : null}
+        {plan.hasCustomer ? (
+          <Link href="/settings/refund" className="inline-flex h-9 items-center text-sm text-muted-foreground underline underline-offset-2">
+            Request a refund
           </Link>
         ) : null}
       </div>

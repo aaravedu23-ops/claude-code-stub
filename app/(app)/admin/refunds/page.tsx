@@ -1,0 +1,135 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { PageBody, PageHeader } from "@/components/stub/page-header";
+import { RefundReview } from "@/components/stub/refund-review";
+import { isAdmin } from "@/lib/admin";
+import { prisma } from "@/lib/db";
+import { cancellationFor, daysBetween, REFUND_WINDOW_DAYS } from "@/lib/refunds";
+import { requireUser } from "@/lib/session";
+
+export const metadata: Metadata = { title: "Refund requests", robots: { index: false, follow: false } };
+
+const money = (c: number) => `$${(c / 100).toFixed(2)}`;
+const day = (d: Date) => d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "America/Los_Angeles" });
+
+/** Owner-only: review refund claims and approve them straight into Stripe. Everyone else gets a 404. */
+export default async function RefundRequestsPage() {
+  const me = await requireUser();
+  if (!isAdmin(me.email)) notFound();
+
+  const requests = await prisma.refundRequest.findMany({
+    orderBy: [{ status: "desc" }, { createdAt: "desc" }],
+    take: 100,
+    include: { user: { select: { email: true, name: true } } },
+  });
+  const pending = requests.filter((r) => r.status === "pending");
+  const done = requests.filter((r) => r.status !== "pending");
+
+  // For "charged after canceling" claims, look up what Stripe says.
+  const stripeCancel = new Map<string, Date | null>();
+  await Promise.all(
+    pending.filter((r) => r.reason === "after_cancel").map(async (r) => stripeCancel.set(r.id, await cancellationFor(r.invoiceId))),
+  );
+
+  return (
+    <PageBody className="max-w-3xl">
+      <PageHeader
+        title="Refund requests"
+        description="Approving refunds the charge in Stripe, cancels the customer's Plus plan and emails them. Only you can see this page."
+        actions={
+          <Link href="/admin" className="text-sm font-medium text-primary underline underline-offset-2">
+            Back to users
+          </Link>
+        }
+      />
+
+      <h2 className="mb-3 text-xl">Waiting for you ({pending.length})</h2>
+      {pending.length === 0 ? <p className="mb-10 text-sm text-muted-foreground">No refund requests right now.</p> : null}
+      <div className="mb-10 flex flex-col gap-4">
+        {pending.map((r) => {
+          const age = daysBetween(r.chargedAt, r.createdAt);
+          const inWindow = age <= REFUND_WINDOW_DAYS;
+          const canceled = stripeCancel.get(r.id);
+          let check: { ok: boolean; text: string };
+          if (r.reason === "changed_mind") {
+            check = inWindow
+              ? { ok: true, text: `Asked ${age} day${age === 1 ? "" : "s"} after the charge: inside the ${REFUND_WINDOW_DAYS}-day window.` }
+              : { ok: false, text: `Asked ${age} days after the charge: outside the ${REFUND_WINDOW_DAYS}-day window.` };
+          } else if (canceled) {
+            check =
+              canceled < r.chargedAt
+                ? { ok: true, text: `Stripe shows the plan was canceled on ${day(canceled)}, before this charge.` }
+                : { ok: false, text: `Stripe shows the plan was canceled on ${day(canceled)}, after this charge.` };
+          } else {
+            check = { ok: false, text: "Stripe has no cancellation on record for this plan." };
+          }
+          const suggestDeny = check.ok
+            ? undefined
+            : r.reason === "changed_mind"
+              ? `This charge was more than ${REFUND_WINDOW_DAYS} days ago, so it isn't eligible for a change-of-mind refund. You keep Plus until the period ends.`
+              : "Stripe's records don't show a cancellation before this charge.";
+          return (
+            <article key={r.id} className="rounded-2xl border bg-card p-5">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <p className="text-lg font-medium">{money(r.amount)}</p>
+                <p className="text-sm text-muted-foreground">Requested {day(r.createdAt)}</p>
+              </div>
+              <p className="text-sm">
+                {r.user.name || "No name"} · <span className="text-muted-foreground">{r.user.email}</span>
+              </p>
+              <dl className="mt-3 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+                <dt className="text-muted-foreground">Charged</dt>
+                <dd>{day(r.chargedAt)}</dd>
+                <dt className="text-muted-foreground">Reason</dt>
+                <dd>{r.reason === "after_cancel" ? `Charged after canceling (says they canceled ${r.canceledOn ?? "?"})` : "Changed their mind"}</dd>
+                {r.details ? (
+                  <>
+                    <dt className="text-muted-foreground">Details</dt>
+                    <dd className="whitespace-pre-wrap">{r.details}</dd>
+                  </>
+                ) : null}
+              </dl>
+              <p className={`mt-3 rounded-lg px-3 py-2 text-sm ${check.ok ? "bg-carbon-wash" : "border border-warn/20 bg-warn-wash text-warn"}`}>
+                {check.ok ? "Meets the policy. " : "Doesn't meet the policy. "}
+                {check.text}
+              </p>
+              <RefundReview id={r.id} suggestDeny={suggestDeny} />
+            </article>
+          );
+        })}
+      </div>
+
+      {done.length > 0 ? (
+        <>
+          <h2 className="mb-3 text-xl">Decided</h2>
+          <div className="overflow-x-auto rounded-2xl border bg-card">
+            <table className="w-full min-w-[560px] text-sm">
+              <thead className="border-b text-left text-xs text-muted-foreground">
+                <tr>
+                  <th className="px-4 py-3 font-medium">Customer</th>
+                  <th className="px-4 py-3 font-medium">Amount</th>
+                  <th className="px-4 py-3 font-medium">Decision</th>
+                  <th className="px-4 py-3 font-medium">Note</th>
+                </tr>
+              </thead>
+              <tbody>
+                {done.map((r) => (
+                  <tr key={r.id} className="border-b last:border-0">
+                    <td className="px-4 py-3">{r.user.email}</td>
+                    <td className="num px-4 py-3">{money(r.amount)}</td>
+                    <td className="px-4 py-3">
+                      {r.status === "approved" ? "Refunded" : "Denied"}
+                      {r.decidedAt ? ` ${day(r.decidedAt)}` : ""}
+                    </td>
+                    <td className="px-4 py-3 text-muted-foreground">{r.adminNote ?? ""}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </>
+      ) : null}
+    </PageBody>
+  );
+}

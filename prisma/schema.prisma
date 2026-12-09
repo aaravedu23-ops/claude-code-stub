@@ -40,6 +40,7 @@ model User {
   cards        PaymentCard[]
   transactions Transaction[]
   reports      MonthlyReport[]
+  refundRequests RefundRequest[]
 
   @@map("user")
 }
@@ -173,4 +174,46 @@ model MonthlyReport {
   sentAt DateTime @default(now())
 
   @@unique([userId, month])
+}
+
+// ---------- Stub Plus billing ----------
+
+/** Simple named counters. "signups" counts every account ever made, so deleted accounts never free up a founder spot. */
+model Counter {
+  key   String @id
+  value Int    @default(0)
+}
+
+/** Stripe webhook events already handled. Stripe can send the same event twice; this stops double emails. */
+model StripeEvent {
+  id        String   @id
+  type      String
+  createdAt DateTime @default(now())
+}
+
+/** A customer's refund claim, reviewed by the site owner on /admin/refunds. */
+model RefundRequest {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  /// The Stripe invoice and payment being refunded (picked from the customer's own payment history).
+  invoiceId       String
+  paymentIntentId String
+  /// In cents.
+  amount          Int
+  chargedAt       DateTime
+  /// "changed_mind" or "after_cancel"
+  reason          String
+  details         String?
+  /// For "after_cancel": the date the customer says they canceled (YYYY-MM-DD).
+  canceledOn      String?
+  /// "pending", "approved" or "denied"
+  status          String    @default("pending")
+  adminNote       String?
+  stripeRefundId  String?
+  createdAt       DateTime  @default(now())
+  decidedAt       DateTime?
+
+  @@index([status, createdAt])
+  @@index([invoiceId])
 }

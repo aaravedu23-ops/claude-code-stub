@@ -55,11 +55,18 @@ export async function isPlus(userId: string) {
   return (await getPlan(userId)).plus;
 }
 
-/** Makes a new account a founding member while there are spots left. Never throws. */
+/**
+ * Makes a new account a founding member if it's one of the first 50 accounts ever made.
+ * Counts every sign-up (not current accounts), so deleting accounts never opens up a spot. Never throws.
+ */
 export async function grantFounderIfEarly(userId: string) {
   try {
-    const total = await prisma.user.count();
-    if (total <= FOUNDER_LIMIT) await prisma.user.update({ where: { id: userId }, data: { founder: true } });
+    const counter = await prisma.counter.upsert({
+      where: { key: "signups" },
+      create: { key: "signups", value: 1 },
+      update: { value: { increment: 1 } },
+    });
+    if (counter.value <= FOUNDER_LIMIT) await prisma.user.update({ where: { id: userId }, data: { founder: true } });
   } catch (err) {
     console.error("Founder check failed", err);
   }

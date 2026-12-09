@@ -22,19 +22,23 @@ export default function RefundsPage() {
         <li>Charged after you canceled? That&apos;s an error on Stub&apos;s side, and you&apos;ll get a full refund once it&apos;s confirmed.</li>
       </ul>
 
+      <h2>How to ask</h2>
+      <p>
+        Sign in and go to Settings → Request a refund. Pick the charge from your payment history and choose the reason. You&apos;ll get an
+        email when it&apos;s reviewed, usually within a few days.
+      </p>
+
       <h2>Proof needed</h2>
       <p>Every refund request needs proof, or it can&apos;t be processed:</p>
       <ul>
-        <li>The request must come from the email address on your Stub account.</li>
-        <li>Include the Stripe receipt for the charge (it was emailed to you when you paid), or its date, amount and the last four digits of the card.</li>
-        <li>For a charge after canceling, include the cancellation confirmation from Stripe, or the date you canceled.</li>
+        <li>The request must come from your signed-in Stub account.</li>
+        <li>The charge must be picked from your own payment history, which comes straight from Stripe&apos;s records.</li>
+        <li>For a charge after canceling, Stripe&apos;s records must show you canceled before the charge.</li>
       </ul>
-      <p>Each request is checked against Stripe&apos;s payment records before a refund is given.</p>
-
-      <h2>How to ask</h2>
       <p>
-        Email <Contact /> from the address on your Stub account. Refunds go back to the card you paid with and usually show up within 5
-        to 10 business days.
+        Can&apos;t sign in? Email <Contact /> from the address on your Stub account with the charge&apos;s date, amount and the last four
+        digits of the card. Approved refunds go back to the card you paid with and usually show up within 5 to 10 business days. A refund
+        also ends your Stub Plus plan.
       </p>
     </>
   );
