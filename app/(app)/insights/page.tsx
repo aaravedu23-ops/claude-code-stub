@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { CircleAlert, CircleCheck, Lightbulb, Mail } from "lucide-react";
+import { CircleAlert, CircleCheck, Lightbulb, Lock, Mail } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CategoryBars } from "@/components/stub/category-bars";
@@ -9,6 +9,7 @@ import { TrendChart, type TrendPoint } from "@/components/stub/trend-chart";
 import { prisma } from "@/lib/db";
 import { money, monthKey, monthLabel, monthRange, parseMonthKey, shiftMonth } from "@/lib/format";
 import { getMonthInsights, type Insight } from "@/lib/insights";
+import { isPlus } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
@@ -26,13 +27,14 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   const month = parseMonthKey(typeof m === "string" ? m : null);
 
   const trendStart = shiftMonth(month, -5);
-  const [{ summary, insights, isCurrent }, trendTxns, settings] = await Promise.all([
+  const [{ summary, insights, isCurrent }, trendTxns, settings, plus] = await Promise.all([
     getMonthInsights(user.id, month),
     prisma.transaction.findMany({
       where: { userId: user.id, date: { gte: trendStart, lt: monthRange(month).to } },
       select: { kind: true, amount: true, date: true },
     }),
     prisma.user.findUnique({ where: { id: user.id }, select: { monthlyEmails: true } }),
+    isPlus(user.id),
   ]);
 
   const points: TrendPoint[] = Array.from({ length: 6 }, (_, i) => {
@@ -48,6 +50,9 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
   }
 
   const next = shiftMonth(month, 1);
+  // Free accounts: show what a budget would look like on their biggest category.
+  const teaser = !plus ? summary.byCategory.find((c) => c.net > 0 && !c.budget) : undefined;
+  const teaserBudget = teaser ? Math.ceil((teaser.net * 1.1) / 5000) * 5000 : 0;
   const empty = summary.purchaseCount === 0 && summary.refundCount === 0;
 
   return (
@@ -113,6 +118,31 @@ export default async function InsightsPage({ searchParams }: PageProps<"/insight
             <Panel title="By category">
               <CategoryBars rows={summary.byCategory} total={summary.net} />
             </Panel>
+            {teaser ? (
+              <Panel title="Budgets">
+                <p className="text-sm">
+                  You spent <span className="num font-medium">{money(teaser.net)}</span> on {teaser.name}. Set a budget and Stub tells you
+                  when you&apos;re getting close.
+                </p>
+                <div className="mt-4 select-none opacity-60" aria-hidden>
+                  <div className="flex justify-between text-xs text-muted-foreground">
+                    <span>{teaser.name}</span>
+                    <span className="num">
+                      {money(teaser.net, { round: true })} of {money(teaserBudget, { round: true })}
+                    </span>
+                  </div>
+                  <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-muted">
+                    <div className="h-full rounded-full" style={{ width: `${Math.min(100, (teaser.net / teaserBudget) * 100)}%`, background: teaser.color }} />
+                  </div>
+                </div>
+                <p className="mt-4 flex items-center gap-1.5 text-sm text-muted-foreground">
+                  <Lock className="size-3.5" /> Budgets are part of{" "}
+                  <Link href="/plus?feature=budgets" className="font-medium text-primary underline underline-offset-2">
+                    Stub Plus
+                  </Link>
+                </p>
+              </Panel>
+            ) : null}
           </div>
         </div>
       )}

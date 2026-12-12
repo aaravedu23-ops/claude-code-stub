@@ -5,7 +5,7 @@ import { z } from "zod";
 import { CATEGORY_ICONS, CARD_NETWORKS } from "@/lib/catalog";
 import { cleanCategoryName, colorForCategory, iconForCategory } from "@/lib/category-match";
 import { prisma } from "@/lib/db";
-import { isPlus } from "@/lib/plan";
+import { clearScanCounts, isPlus } from "@/lib/plan";
 import { stripe } from "@/lib/stripe";
 import { dateFromInput, dateToInput, monthKey, parseMoney, shiftMonth } from "@/lib/format";
 import type { ReturnablePurchase } from "@/lib/types";
@@ -729,6 +729,7 @@ export async function deleteAccount(confirm: string): Promise<ActionResult> {
     }
   }
   await prisma.user.delete({ where: { id: user.id } });
+  await clearScanCounts(user.id).catch(() => {});
   return { ok: true };
 }
 

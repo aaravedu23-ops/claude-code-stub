@@ -55,6 +55,8 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
   const [grid, setGrid] = useState<Grid | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
   const [unreadable, setUnreadable] = useState(0);
+  // The PDF was read with the basic reader because this is a free account.
+  const [basicReader, setBasicReader] = useState(false);
   const [rows, setRows] = useState<PreparedRow[]>([]);
   const [filter, setFilter] = useState<Filter>("import");
   const [shown, setShown] = useState(PAGE);
@@ -90,6 +92,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
     setGrid(null);
     setMapping(null);
     setUnreadable(0);
+    setBasicReader(false);
 
     if (/\.pdf$/i.test(file.name) || file.type === "application/pdf") {
       setStage({ name: "reading", message: "Reading your statement… long statements can take a minute." });
@@ -99,6 +102,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
       try {
         const res = await fetch("/api/statements/parse", { method: "POST", body });
         const json = await res.json().catch(() => ({}));
+        setBasicReader(!!json.plusAvailable);
         if (!res.ok) {
           setError(json.error ?? "The statement couldn't be read.");
           setStage({ name: "pick" });
@@ -371,6 +375,7 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
             {error}
           </p>
         ) : null}
+        {error && basicReader ? <PlusReaderNote failed /> : null}
         <div className="grid gap-3 sm:grid-cols-3">
           <Tip icon={FileSpreadsheet} title="CSV or Excel works best">
             Most banks offer a download under Activity or Statements. It&apos;s exact, and nothing gets misread.
@@ -422,6 +427,8 @@ export function StatementImport({ cards, categories }: { cards: CardOption[]; ca
           {stage.message}
         </p>
       ) : null}
+
+      {basicReader && !grid && !reading ? <PlusReaderNote /> : null}
 
       {rows.length > 0 ? (
         <>
@@ -646,6 +653,17 @@ function RowStatus({ row: r, onChange }: { row: PreparedRow; onChange: (patch: P
 
   if (!parts.length) return null;
   return <div className="mt-2 flex flex-col gap-2 px-1.5">{parts}</div>;
+}
+
+function PlusReaderNote({ failed }: { failed?: boolean }) {
+  return (
+    <p className="text-sm text-muted-foreground">
+      {failed ? "Stub Plus reads messy PDFs with AI, even ones the basic reader can't." : "Read with the basic reader. If anything's missing, Stub Plus reads statements with AI."}{" "}
+      <Link href="/plus?feature=statements" className="font-medium text-primary underline underline-offset-2">
+        See Plus
+      </Link>
+    </p>
+  );
 }
 
 function Badge({ tone, children }: { tone: "muted" | "warn"; children: React.ReactNode }) {

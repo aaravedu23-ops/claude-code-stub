@@ -152,7 +152,10 @@ export async function POST(request: Request) {
   if (pdf.subarray(0, 5).toString() !== "%PDF-") return Response.json({ error: "That file isn't a PDF." }, { status: 400 });
 
   // AI reading is a Stub Plus feature; everyone else gets the regular text reader.
-  const useAi = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN) && (await isPlus(session.user.id));
+  const aiReady = !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
+  const useAi = aiReady && (await isPlus(session.user.id));
+  // Free accounts read with the basic reader; tell the page so it can mention the AI one.
+  const plusAvailable = aiReady && !useAi;
   let result: StatementParseResult | { error: string; status: number };
   if (useAi) {
     const categories = await prisma.category.findMany({
@@ -164,12 +167,12 @@ export async function POST(request: Request) {
     result = await readStatementText(pdf);
   }
 
-  if ("error" in result) return Response.json({ error: result.error }, { status: result.status });
+  if ("error" in result) return Response.json({ error: result.error, plusAvailable }, { status: result.status });
   if (result.rows.length === 0) {
     return Response.json(
-      { error: "No transactions were found in that PDF. Try the CSV or Excel export from your bank's website." },
+      { error: "No transactions were found in that PDF. Try the CSV or Excel export from your bank's website.", plusAvailable },
       { status: 422 },
     );
   }
-  return Response.json(result);
+  return Response.json({ ...result, plusAvailable });
 }

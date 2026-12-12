@@ -116,7 +116,7 @@ type Field = "merchant" | "amount" | "date" | "cardId" | "categoryId" | "kind" |
 type ScanState =
   | { status: "idle" }
   | { status: "reading"; via: "ai" | "ocr" }
-  | { status: "done"; filled: Field[]; via: "ai" | "ocr" }
+  | { status: "done"; filled: Field[]; via: "ai" | "ocr"; freeLeft?: number }
   | { status: "error"; message: string };
 
 function ExpenseForm({
@@ -158,6 +158,8 @@ function ExpenseForm({
   const [receipt, setReceipt] = useState<string | null | undefined>(editing ? undefined : null);
   const [storedReceipt, setStoredReceipt] = useState<string | null>(null);
   const [scan, setScan] = useState<ScanState>({ status: "idle" });
+  // Set when the server says AI scanning needs Stub Plus, so the result can offer it.
+  const [aiLocked, setAiLocked] = useState(false);
   const [purchases, setPurchases] = useState<ReturnablePurchase[] | null>(fromPurchase ? [fromPurchase] : null);
   const [error, setError] = useState<string | null>(null);
   const [duplicate, setDuplicate] = useState<DuplicateHint | null>(null);
@@ -221,6 +223,7 @@ function ExpenseForm({
       const body = await res.json().catch(() => ({}));
       if (res.ok) result = body as ScanResult;
       else if (res.status === 501 && body.fallback === "ocr") {
+        setAiLocked(!!body.plus);
         setScan({ status: "reading", via: "ocr" });
         const { scanWithOcr } = await import("@/lib/ocr");
         result = await scanWithOcr(dataUrl, cards, categories);
@@ -288,7 +291,7 @@ function ExpenseForm({
           link(list);
         });
     }
-    setScan({ status: "done", filled, via: r.source });
+    setScan({ status: "done", filled, via: r.source, freeLeft: r.freeLeft });
   }
 
   function formInput() {
@@ -400,7 +403,7 @@ function ExpenseForm({
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src={shownReceipt} alt="Receipt photo" className="h-24 w-20 shrink-0 rounded-md border object-cover object-top" />
             <div className="flex min-w-0 flex-1 flex-col justify-between">
-              <ScanStatus scan={scan} />
+              <ScanStatus scan={scan} aiLocked={aiLocked} />
               <div className="flex flex-wrap gap-1.5">
                 <Button type="button" variant="outline" size="sm" onClick={() => fileRef.current?.click()} disabled={scan.status === "reading"}>
                   <RotateCcw />
@@ -696,7 +699,7 @@ function FieldRow({
   );
 }
 
-function ScanStatus({ scan }: { scan: ScanState }) {
+function ScanStatus({ scan, aiLocked }: { scan: ScanState; aiLocked: boolean }) {
   if (scan.status === "reading") {
     return (
       <p className="flex items-center gap-2 text-sm" aria-live="polite">
@@ -716,6 +719,24 @@ function ScanStatus({ scan }: { scan: ScanState }) {
         <p className="text-xs text-muted-foreground">
           {n > 0 ? "Check them below before saving." : "Fill in the details by hand."}
         </p>
+        {scan.via === "ai" && scan.freeLeft !== undefined ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            {scan.freeLeft > 0
+              ? `Free AI scan used. ${scan.freeLeft} left this month.`
+              : "That was your last free AI scan this month."}{" "}
+            <Link href="/plus?feature=scan" className="font-medium text-primary underline underline-offset-2">
+              Get unlimited with Plus
+            </Link>
+          </p>
+        ) : null}
+        {scan.via === "ocr" && aiLocked ? (
+          <p className="mt-1 text-xs text-muted-foreground">
+            You&apos;ve used your free AI scans this month, so this used the basic scanner. AI reads every item and picks the category.{" "}
+            <Link href="/plus?feature=scan" className="font-medium text-primary underline underline-offset-2">
+              Upgrade to Plus
+            </Link>
+          </p>
+        ) : null}
       </div>
     );
   }

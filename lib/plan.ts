@@ -51,6 +51,35 @@ export async function getPlan(userId: string): Promise<Plan> {
   };
 }
 
+/** Free accounts get this many AI receipt scans a month, so they can see what Plus does. */
+export const FREE_AI_SCANS = 3;
+
+function scanKey(userId: string) {
+  const d = new Date();
+  return `ai-scan:${userId}:${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Free AI scans left this month. */
+export async function freeScansLeft(userId: string) {
+  const c = await prisma.counter.findUnique({ where: { key: scanKey(userId) } });
+  return Math.max(0, FREE_AI_SCANS - (c?.value ?? 0));
+}
+
+/** Uses one free AI scan and returns how many are left. */
+export async function spendFreeScan(userId: string) {
+  const c = await prisma.counter.upsert({
+    where: { key: scanKey(userId) },
+    create: { key: scanKey(userId), value: 1 },
+    update: { value: { increment: 1 } },
+  });
+  return Math.max(0, FREE_AI_SCANS - c.value);
+}
+
+/** Erases a deleted account's scan counts. */
+export async function clearScanCounts(userId: string) {
+  await prisma.counter.deleteMany({ where: { key: { startsWith: `ai-scan:${userId}:` } } });
+}
+
 export async function isPlus(userId: string) {
   return (await getPlan(userId)).plus;
 }

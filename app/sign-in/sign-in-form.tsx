@@ -66,6 +66,8 @@ export function SignInForm({
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  const [agreed, setAgreed] = useState(false);
+  const [oldEnough, setOldEnough] = useState(false);
   const [pending, setPending] = useState<"form" | "google" | "resend" | null>(null);
   const [message, setMessage] = useState<{ tone: "error" | "info"; text: string } | null>(null);
 
@@ -110,6 +112,7 @@ export function SignInForm({
       return;
     }
 
+    if (mode === "sign-up" && !(agreed && oldEnough)) return err("Check both boxes to create your account.");
     if (mode === "reset" && !/^\d{6}$/.test(code)) return err("Enter the 6-digit code from the email.");
     if (!password) return err(mode === "sign-in" ? "Enter your password." : "Choose a password.");
     if (mode !== "sign-in" && password.length < minPasswordLength) {
@@ -150,6 +153,10 @@ export function SignInForm({
 
   async function google() {
     setMessage(null);
+    if (mode === "sign-up" && !(agreed && oldEnough)) {
+      setMessage({ tone: "error", text: "Check both boxes below to create your account." });
+      return;
+    }
     setPending("google");
     const { error } = await authClient.signIn.social({ provider: "google", callbackURL: "/overview" });
     if (error) {
@@ -265,6 +272,39 @@ export function SignInForm({
                 At least {minPasswordLength} characters.
               </p>
             ) : null}
+          </div>
+        ) : null}
+
+        {mode === "sign-up" ? (
+          <div className="flex flex-col gap-3 text-sm">
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={agreed}
+                onChange={(e) => setAgreed(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+              />
+              <span>
+                I agree to the{" "}
+                <a href="/terms" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Terms of Service
+                </a>{" "}
+                and{" "}
+                <a href="/privacy" target="_blank" className="font-medium text-primary underline-offset-4 hover:underline">
+                  Privacy Policy
+                </a>
+                .
+              </span>
+            </label>
+            <label className="flex cursor-pointer items-start gap-2.5">
+              <input
+                type="checkbox"
+                checked={oldEnough}
+                onChange={(e) => setOldEnough(e.target.checked)}
+                className="mt-0.5 size-4 shrink-0 cursor-pointer accent-primary"
+              />
+              <span>I&apos;m 13 or older. If I&apos;m under 18, a parent or guardian knows I&apos;m using Stub.</span>
+            </label>
           </div>
         ) : null}
 

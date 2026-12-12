@@ -44,7 +44,7 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
   return (
     <div>
       <div role="radiogroup" aria-label="Billing period" className="mx-auto mb-6 flex w-fit rounded-full border bg-card p-1 text-sm">
-        {(["month", "year"] as const).map((i) => (
+        {(["year", "month"] as const).map((i) => (
           <button
             key={i}
             type="button"

@@ -2,8 +2,9 @@ import "server-only";
 import { appUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
 import { emailShell, sendEmail } from "@/lib/email";
-import { money, monthKey, monthLabel } from "@/lib/format";
+import { money, monthKey, monthLabel, monthRange } from "@/lib/format";
 import { getMonthInsights } from "@/lib/insights";
+import { isPlus } from "@/lib/plan";
 
 
 function escapeHtml(s: string) {
@@ -45,6 +46,12 @@ export async function sendMonthlyReport(user: ReportUser, month: Date, opts?: { 
         (c) => `<tr><td style="padding:6px 0"><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${c.color};margin-right:8px"></span>${escapeHtml(c.name)}</td><td align="right" style="padding:6px 0;font-variant-numeric:tabular-nums">${money(c.net)}</td></tr>`,
       )
       .join("");
+    // Free accounts that typed in a lot by hand: point at what Plus would have done.
+    const { from, to } = monthRange(month);
+    const byHand = (await isPlus(user.id))
+      ? 0
+      : await prisma.transaction.count({ where: { userId: user.id, source: "manual", date: { gte: from, lt: to } } });
+    const nudge = byHand >= 5;
     const list = insights
       .map(
         (i) =>
@@ -62,6 +69,9 @@ export async function sendMonthlyReport(user: ReportUser, month: Date, opts?: { 
       ...insights.map((i) => `• ${i.headline}${i.detail ? ` (${i.detail})` : ""}`),
       ``,
       `See the details: ${url}`,
+      ...(nudge
+        ? [``, `You typed in ${byHand} expenses by hand in ${label}. Stub Plus reads receipts and statements with AI so you don't have to: ${appUrl()}/plus?feature=scan`]
+        : []),
     ].join("\n");
 
     html = emailShell(
@@ -71,7 +81,11 @@ export async function sendMonthlyReport(user: ReportUser, month: Date, opts?: { 
 <p style="margin:0 0 12px">Hi ${firstName}, here's what stood out:</p>
 <ul style="margin:0 0 24px;padding-left:18px">${list}</ul>
 ${cats.length ? `<table role="presentation" width="100%" style="border-top:1px solid #E1E4EA;margin:0 0 24px;font-size:14px">${rows}</table>` : ""}
-<p style="margin:0"><a href="${url}" style="display:inline-block;background:#2F45C5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600">See ${label.split(" ")[0]} in Stub</a></p>`,
+<p style="margin:0"><a href="${url}" style="display:inline-block;background:#2F45C5;color:#ffffff;text-decoration:none;padding:12px 20px;border-radius:10px;font-weight:600">See ${label.split(" ")[0]} in Stub</a></p>${
+        nudge
+          ? `\n<p style="margin:24px 0 0;padding-top:16px;border-top:1px solid #E1E4EA;color:#5E6675;font-size:13px">You typed in ${byHand} expenses by hand in ${label}. <a href="${appUrl()}/plus?feature=scan" style="color:#2F45C5;font-weight:600">Stub Plus</a> reads receipts and statements with AI so you don't have to.</p>`
+          : ""
+      }`,
     );
   }
 

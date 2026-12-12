@@ -10,6 +10,8 @@ import { billingEnabled } from "@/lib/stripe";
 export const metadata: Metadata = { title: "Stub Plus" };
 
 const REASONS: Record<string, string> = {
+  scan: "AI receipt scanning is part of Stub Plus.",
+  statements: "AI statement reading is part of Stub Plus.",
   export: "Exporting to a spreadsheet is part of Stub Plus.",
   budgets: "Budgets are part of Stub Plus.",
   help: "Help chat is part of Stub Plus.",

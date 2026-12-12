@@ -10,4 +10,6 @@ export type ScanResult = {
   cardLast4: string | null;
   categoryId: string | null;
   items: { name: string; amount: number }[];
+  /** Free accounts only: free AI scans left this month after this one. */
+  freeLeft?: number;
 };

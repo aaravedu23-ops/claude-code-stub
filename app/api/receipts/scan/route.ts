@@ -1,5 +1,5 @@
 import Anthropic from "@anthropic-ai/sdk";
-import { isPlus } from "@/lib/plan";
+import { freeScansLeft, isPlus, spendFreeScan } from "@/lib/plan";
 import { RECEIPT_MODEL, fallbackFor } from "@/lib/ai-models";
 import { z } from "zod";
 import { prisma } from "@/lib/db";
@@ -62,13 +62,14 @@ export async function POST(request: Request) {
   const session = await getSession();
   if (!session) return Response.json({ error: "Sign in to scan receipts." }, { status: 401 });
 
-  // AI scanning is a Stub Plus feature; free accounts use the on-device scanner.
-  if (!(await isPlus(session.user.id))) {
-    return Response.json({ error: "AI scanning is part of Stub Plus.", fallback: "ocr", plus: true }, { status: 501 });
-  }
   if (!process.env.ANTHROPIC_API_KEY && !process.env.ANTHROPIC_AUTH_TOKEN) {
     // The client falls back to on-device OCR.
     return Response.json({ error: "Receipt AI isn't set up.", fallback: "ocr" }, { status: 501 });
+  }
+  // AI scanning is a Stub Plus feature. Free accounts get a few a month, then the on-device scanner.
+  const plus = await isPlus(session.user.id);
+  if (!plus && (await freeScansLeft(session.user.id)) === 0) {
+    return Response.json({ error: "AI scanning is part of Stub Plus.", fallback: "ocr", plus: true }, { status: 501 });
   }
 
   const body = bodySchema.safeParse(await request.json().catch(() => null));
@@ -154,5 +155,7 @@ export async function POST(request: Request) {
       .filter((i) => i.name.trim())
       .map((i) => ({ name: i.name.trim().slice(0, 120), amount: Math.round(i.amount * 100) })),
   };
+  // Only a scan that worked uses up a free one.
+  if (!plus) result.freeLeft = await spendFreeScan(userId);
   return Response.json(result);
 }
