@@ -7,7 +7,7 @@ import {
   emailRenewalResumed,
 } from "@/lib/billing-emails";
 import { prisma } from "@/lib/db";
-import { stripe, syncSubscription } from "@/lib/stripe";
+import { stripe, syncCustomer } from "@/lib/stripe";
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : (v?.id ?? null));
 const date = (unix: number | null | undefined) => (unix ? new Date(unix * 1000) : null);
@@ -53,18 +53,18 @@ async function handle(event: Stripe.Event) {
   switch (event.type) {
     case "checkout.session.completed": {
       const s = event.data.object;
-      const subId = s.mode === "subscription" ? idOf(s.subscription) : null;
-      if (subId) await syncSubscription(await stripe!.subscriptions.retrieve(subId));
+      const customerId = s.mode === "subscription" ? idOf(s.customer) : null;
+      if (customerId) await syncCustomer(customerId);
       break;
     }
 
     case "customer.subscription.created":
-      await syncSubscription(event.data.object);
+      await syncCustomer(idOf(event.data.object.customer)!);
       break;
 
     case "customer.subscription.updated": {
       const sub = event.data.object;
-      await syncSubscription(sub);
+      await syncCustomer(idOf(sub.customer)!);
       const before = (event.data.previous_attributes ?? {}) as Partial<Stripe.Subscription>;
       const customerId = idOf(sub.customer)!;
       const periodEnd = date(sub.items.data[0]?.current_period_end);
@@ -79,7 +79,7 @@ async function handle(event: Stripe.Event) {
 
     case "customer.subscription.deleted": {
       const sub = event.data.object;
-      await syncSubscription(sub);
+      await syncCustomer(idOf(sub.customer)!);
       // A refund approval cancels the plan and already emails the customer about it.
       if (sub.cancellation_details?.comment !== "refund") await emailPlanEnded(idOf(sub.customer)!);
       break;

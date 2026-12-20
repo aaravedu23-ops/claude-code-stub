@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { emailEnabled } from "@/lib/email";
 import { getPlan, type Plan } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
-import { stripe, syncSubscription } from "@/lib/stripe";
+import { stripe, syncCustomer } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -25,11 +25,8 @@ export default async function SettingsPage({ searchParams }: PageProps<"/setting
   if (justPaid === "welcome" && !plan.plus && stripe) {
     const u = await prisma.user.findUnique({ where: { id: user.id }, select: { stripeCustomerId: true } });
     if (u?.stripeCustomerId) {
-      const subs = await stripe.subscriptions.list({ customer: u.stripeCustomerId, limit: 1 }).catch(() => null);
-      if (subs?.data[0]) {
-        await syncSubscription(subs.data[0]);
-        plan = await getPlan(user.id);
-      }
+      await syncCustomer(u.stripeCustomerId).catch(() => null);
+      plan = await getPlan(user.id);
     }
   }
 

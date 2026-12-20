@@ -3,7 +3,7 @@ import { appUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
 import { getPlan } from "@/lib/plan";
 import { getSession } from "@/lib/session";
-import { billingEnabled, priceIds, stripe } from "@/lib/stripe";
+import { billingEnabled, hasOpenSubscription, priceIds, stripe } from "@/lib/stripe";
 
 const body = z.object({ interval: z.enum(["month", "year"]), from: z.enum(["welcome", "upgrade"]).default("upgrade") });
 
@@ -22,9 +22,18 @@ export async function POST(request: Request) {
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { email: true, name: true, stripeCustomerId: true } });
   let customerId = user.stripeCustomerId;
   if (!customerId) {
-    const customer = await stripe.customers.create({ email: user.email, name: user.name, metadata: { userId: session.user.id } });
+    // Same key for a double click, so Stripe hands back one customer, not two.
+    const customer = await stripe.customers.create(
+      { email: user.email, name: user.name, metadata: { userId: session.user.id } },
+      { idempotencyKey: `customer:${session.user.id}` },
+    );
     customerId = customer.id;
     await prisma.user.update({ where: { id: session.user.id }, data: { stripeCustomerId: customerId } });
+  }
+
+  // A failing or unfinished subscription is fixed on the billing page, not paid for twice.
+  if (user.stripeCustomerId && (await hasOpenSubscription(customerId))) {
+    return Response.json({ error: "You already have a Stub Plus subscription. Open Manage billing in Settings to update your card.", manage: true }, { status: 409 });
   }
 
   const base = appUrl();

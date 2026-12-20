@@ -13,6 +13,32 @@ export const priceIds: Record<Interval, string | undefined> = {
 
 export const billingEnabled = !!(stripe && priceIds.month && priceIds.year);
 
+/** Subscription states that still need the customer's attention: no new checkout while one exists. */
+const OPEN = new Set(["active", "trialing", "past_due", "unpaid", "incomplete", "paused"]);
+
+/** The subscription that decides a customer's plan: a live one first, else the newest. */
+export async function currentSubscription(customerId: string) {
+  if (!stripe) return null;
+  const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 10 });
+  return data.find((s) => OPEN.has(s.status)) ?? data.sort((a, b) => b.created - a.created)[0] ?? null;
+}
+
+/** True when the customer already has a subscription in progress (paid, failing or unfinished). */
+export async function hasOpenSubscription(customerId: string) {
+  const sub = await currentSubscription(customerId);
+  return !!sub && OPEN.has(sub.status);
+}
+
+/**
+ * Re-reads the customer's subscriptions from Stripe and saves the current one.
+ * Webhooks can arrive out of order, so the event's own copy may be stale; Stripe's
+ * live state is always right.
+ */
+export async function syncCustomer(customerId: string) {
+  const sub = await currentSubscription(customerId);
+  if (sub) await syncSubscription(sub);
+}
+
 /** Copies a Stripe subscription onto the user who owns its customer. */
 export async function syncSubscription(sub: Stripe.Subscription) {
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
