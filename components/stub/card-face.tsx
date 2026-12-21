@@ -30,7 +30,7 @@ export function CardFace({
   return (
     <div
       className={cn(
-        "relative aspect-[1.586] w-full overflow-hidden rounded-[14px] shadow-card select-none",
+        "relative aspect-[1.586] w-full overflow-hidden rounded-[14px] text-left shadow-card select-none",
         sm ? "p-3" : "p-5",
         className,
       )}

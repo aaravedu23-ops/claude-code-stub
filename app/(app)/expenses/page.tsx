@@ -141,7 +141,7 @@ export default async function ExpensesPage({ searchParams }: PageProps<"/expense
                   <span className="num text-sm text-muted-foreground">{money(net)}</span>
                 </div>
                 <div className="rounded-2xl border bg-card px-4 shadow-raise md:px-5">
-                  <TxnList txns={list} />
+                  <TxnList txns={list} hideDate />
                 </div>
               </section>
             );

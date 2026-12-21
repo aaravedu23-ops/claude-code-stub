@@ -21,7 +21,7 @@ export type TxnRowData = {
 
 const SOURCE_LABEL: Record<string, string> = { statement: "Statement", manual: "By hand", receipt: "Receipt" };
 
-export function TxnRow({ t, className }: { t: TxnRowData; className?: string }) {
+export function TxnRow({ t, className, hideDate }: { t: TxnRowData; className?: string; hideDate?: boolean }) {
   const refund = t.kind === "refund";
   const date = typeof t.date === "string" ? new Date(t.date) : t.date;
   const returned = t.refundedTotal ?? 0;
@@ -40,7 +40,7 @@ export function TxnRow({ t, className }: { t: TxnRowData; className?: string }) 
           {t.hasReceipt ? <Paperclip aria-label="Receipt attached" className="size-3 shrink-0 text-muted-foreground" /> : null}
         </p>
         <p className="flex items-center gap-2.5 truncate text-xs text-muted-foreground">
-          <span>{date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>
+          {hideDate ? null : <span>{date.toLocaleDateString("en-US", { month: "short", day: "numeric" })}</span>}
           <span className="truncate">{refund ? "Return" : (t.category?.name ?? "Uncategorized")}</span>
           {t.card ? (
             <span className="inline-flex shrink-0 items-center gap-1">

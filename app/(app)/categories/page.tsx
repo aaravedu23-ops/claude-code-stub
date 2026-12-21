@@ -30,9 +30,11 @@ export default async function CategoriesPage() {
   }
 
   return (
-    <PageBody className="max-w-3xl">
+    <PageBody>
+      <div className="max-w-3xl">
       <PageHeader title="Categories" description="Rename the defaults, add your own, and set budgets where they help." />
       <CategoryManager categories={categories.map((c) => ({ ...c, spent: spent[c.id] ?? 0 }))} />
+      </div>
     </PageBody>
   );
 }

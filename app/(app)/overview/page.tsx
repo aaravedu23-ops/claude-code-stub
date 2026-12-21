@@ -157,11 +157,11 @@ export default async function OverviewPage({ searchParams }: PageProps<"/overvie
         }
       >
         {cards.length ? (
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+          <div className="-mx-5 flex snap-x snap-mandatory gap-4 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-3 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-4">
             {cards.map((c) => {
               const net = summary.byCard.find((b) => b.id === c.id)?.net ?? 0;
               return (
-                <div key={c.id}>
+                <div key={c.id} className="w-52 shrink-0 snap-start sm:w-auto">
                   <CardFace nickname={c.nickname} issuer={c.issuer} network={c.network} last4={c.last4} color={c.color} size="sm" />
                   <p className="num mt-2 text-sm font-medium">{money(net)}</p>
                 </div>

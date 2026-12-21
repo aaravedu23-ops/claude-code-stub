@@ -19,7 +19,8 @@ export default async function SettingsPage() {
   ]);
 
   return (
-    <PageBody className="max-w-2xl">
+    <PageBody>
+      <div className="max-w-2xl">
       <PageHeader
         title="Settings"
         actions={
@@ -38,6 +39,7 @@ export default async function SettingsPage() {
         signInMethods={accounts.map((a) => (a.providerId === "google" ? "Google" : "Email and password"))}
         emailConfigured={emailEnabled}
       />
+      </div>
     </PageBody>
   );
 }

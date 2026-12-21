@@ -7,7 +7,16 @@ import { useExpenseSheet } from "./expense-sheet";
 import { TxnRow } from "./txn-row";
 
 /** Rows open the edit sheet. Purchases with money left to return get a quick "Record a return" button. */
-export function TxnList({ txns, showReturn = true }: { txns: ListedTxn[]; showReturn?: boolean }) {
+export function TxnList({
+  txns,
+  showReturn = true,
+  hideDate,
+}: {
+  txns: ListedTxn[];
+  showReturn?: boolean;
+  /** The list sits under a day heading, so each row can skip its date. */
+  hideDate?: boolean;
+}) {
   const { open } = useExpenseSheet();
   return (
     <ul className="divide-y">
@@ -21,11 +30,11 @@ export function TxnList({ txns, showReturn = true }: { txns: ListedTxn[]; showRe
               onClick={() => open({ mode: "edit", txn: edit })}
               className={cn(
                 "-mx-2 min-w-0 flex-1 cursor-pointer rounded-lg px-2 text-left transition-colors hover:bg-muted/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:bg-muted",
-                canReturn && "md:pr-12",
+                showReturn && "md:pr-12",
               )}
               aria-label={`Edit ${row.merchant}`}
             >
-              <TxnRow t={row} />
+              <TxnRow t={row} hideDate={hideDate} />
             </button>
             {canReturn ? (
               <button
