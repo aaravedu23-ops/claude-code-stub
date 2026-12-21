@@ -499,6 +499,16 @@
 .w-c.is-dark h2 { font-weight: 500; }
 .w-c > p, .w-steps { color: var(--w-soft); }
 .w-c__fine { font-size: 0.85rem; }
+.w-c > p.w-c__founder {
+  display: inline-block;
+  margin-top: 1.1rem;
+  padding: 0.4rem 0.8rem;
+  border-radius: 999px;
+  background: var(--carbon-wash);
+  color: var(--primary);
+  font-size: 0.9rem;
+  font-weight: 500;
+}
 
 .w-c--hero {
   top: calc(var(--w-bar-h) + 7vh);

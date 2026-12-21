@@ -1,6 +1,6 @@
 "use client";
 
-import { BarChart3, Camera, CreditCard, FileUp, LayoutGrid, LifeBuoy, LogOut, Plus, ReceiptText, Settings, Shapes } from "lucide-react";
+import { BarChart3, Camera, CreditCard, FileUp, LayoutGrid, LifeBuoy, LogOut, Plus, ReceiptText, Settings, Shapes, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -24,9 +24,15 @@ const items = [
 export function AppNav({
   user,
   helpEnabled = false,
+  plus = false,
+  billing = false,
 }: {
   user: { name: string; email: string; image: string | null };
   helpEnabled?: boolean;
+  /** On Stub Plus (paid or founding member). Free accounts see a small Get Plus card. */
+  plus?: boolean;
+  /** Plus can be bought right now. Until then the card says it's coming soon. */
+  billing?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -98,7 +104,22 @@ export function AppNav({
             </button>
           ) : null}
         </nav>
-        <div className="mt-auto flex items-center gap-2.5 border-t px-1 pt-4">
+        {plus ? null : (
+          <Link
+            href="/plus"
+            className="group mt-auto mb-4 block rounded-xl border bg-carbon-wash/40 p-3.5 transition-[background-color,border-color] duration-150 hover:border-primary/30 hover:bg-carbon-wash/70 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <p className="flex items-center gap-1.5 text-sm font-medium">
+              <Sparkles className="size-3.5 text-primary" />
+              Get Stub Plus
+              {billing ? null : (
+                <span className="ml-auto rounded-full bg-card px-1.5 py-0.5 text-[0.65rem] font-normal text-muted-foreground">Soon</span>
+              )}
+            </p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">AI receipt scanning, budgets and exports.</p>
+          </Link>
+        )}
+        <div className={cn("flex items-center gap-2.5 border-t px-1 pt-4", plus && "mt-auto")}>
           <Avatar name={user.name} image={user.image} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-medium">{user.name || "You"}</p>
@@ -122,6 +143,15 @@ export function AppNav({
           <Logo />
         </Link>
         <div className="flex items-center gap-2">
+          {plus ? null : (
+            <Link
+              href="/plus"
+              className="inline-flex h-8 items-center gap-1 rounded-full border bg-carbon-wash/50 px-2.5 text-xs font-medium text-primary focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none active:scale-95"
+            >
+              <Sparkles className="size-3.5" />
+              Plus
+            </Link>
+          )}
           {helpEnabled ? (
             <button
               type="button"

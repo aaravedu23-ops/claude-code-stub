@@ -80,7 +80,7 @@ const mix = (a: number[], b: number[], u: number) => a.map((x, i) => Math.round(
 const PAPER = [244, 245, 247];
 const NIGHT = [11, 17, 34];
 
-export function StubWorld({ signedIn }: { signedIn: boolean }) {
+export function StubWorld({ signedIn, founderSpots = 0 }: { signedIn: boolean; /** Founding-member spots still open. */ founderSpots?: number }) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -642,6 +642,11 @@ export function StubWorld({ signedIn }: { signedIn: boolean }) {
         <section className="w-c w-c--finale is-light" data-sc-copy data-win="finale">
           <h2>Start with the receipt in your pocket.</h2>
           <p>Sign up with an email and password. Adding a card and your first expense takes about a minute.</p>
+          {!signedIn && founderSpots > 0 ? (
+            <p className="w-c__founder">
+              The first 50 accounts get Stub Plus free, for good. {founderSpots === 1 ? "1 spot left." : `${founderSpots} spots left.`}
+            </p>
+          ) : null}
           <div className="w-c__actions">
             <Link href={ctaHref} className={cn(buttonVariants({ size: "lg" }))}>
               {ctaLabel}

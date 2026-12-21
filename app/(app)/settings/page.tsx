@@ -10,7 +10,7 @@ import { prisma } from "@/lib/db";
 import { emailEnabled } from "@/lib/email";
 import { getPlan, type Plan } from "@/lib/plan";
 import { requireUser } from "@/lib/session";
-import { stripe, syncCustomer } from "@/lib/stripe";
+import { billingEnabled, stripe, syncCustomer } from "@/lib/stripe";
 
 export const metadata: Metadata = { title: "Settings" };
 
@@ -82,7 +82,9 @@ function PlanSection({ plan }: { plan: Plan }) {
       : "Active.";
   } else {
     title = "Free";
-    detail = "Upgrade for AI receipt scanning, AI statement reading, budgets, exports and help chat.";
+    detail = billingEnabled
+      ? "Upgrade for AI receipt scanning, AI statement reading, budgets, exports and help chat."
+      : "Stub Plus is coming soon: AI receipt scanning, AI statement reading, budgets, exports and help chat.";
   }
 
   return (
@@ -99,7 +101,7 @@ function PlanSection({ plan }: { plan: Plan }) {
         ) : !plan.plus ? (
           <Link href="/plus" className={buttonVariants()}>
             <Sparkles />
-            Upgrade to Stub Plus
+            {billingEnabled ? "Upgrade to Stub Plus" : "See what's in Plus"}
           </Link>
         ) : null}
         {plan.hasCustomer ? (

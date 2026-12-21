@@ -3,6 +3,7 @@ import { ExpenseSheetProvider } from "@/components/stub/expense-sheet";
 import { HelpChat } from "@/components/stub/help-chat";
 import { redirect } from "next/navigation";
 import { prisma } from "@/lib/db";
+import { billingEnabled } from "@/lib/stripe";
 import { getPlan } from "@/lib/plan";
 import { ensureDefaults, requireUser } from "@/lib/session";
 
@@ -50,7 +51,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   return (
     <ExpenseSheetProvider categories={categories} cards={cards} merchants={merchants.map((m) => ({ name: m.merchant, categoryId: m.categoryId }))}>
       <div className="flex min-h-full flex-1">
-        <AppNav user={{ name: user.name, email: user.email, image: user.image ?? null }} helpEnabled={helpEnabled} />
+        <AppNav
+          user={{ name: user.name, email: user.email, image: user.image ?? null }}
+          helpEnabled={helpEnabled}
+          plus={plan.plus}
+          billing={billingEnabled}
+        />
         <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">{children}</main>
       </div>
       {helpEnabled ? <HelpChat /> : null}

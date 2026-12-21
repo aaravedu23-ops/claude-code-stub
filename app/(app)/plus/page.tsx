@@ -27,11 +27,20 @@ export default async function PlusPage({ searchParams }: PageProps<"/plus">) {
   return (
     <PageBody className="max-w-4xl">
       <PageHeader
-        title="Upgrade to Stub Plus"
-        description={reason ? `${reason} Upgrade to unlock it, plus everything below.` : "AI that reads your receipts and statements, budgets, and exports."}
+        title={billingEnabled ? "Upgrade to Stub Plus" : "Stub Plus is coming soon"}
+        description={
+          billingEnabled
+            ? reason
+              ? `${reason} Upgrade to unlock it, plus everything below.`
+              : "AI that reads your receipts and statements, budgets, and exports."
+            : reason
+              ? `${reason} You'll be able to get it here very soon.`
+              : "AI that reads your receipts and statements, budgets, and exports. You'll be able to get it here very soon."
+        }
       />
       <p className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
-        <Sparkles className="size-4 text-primary" /> $4 a month, or $40 a year. Cancel any time from Settings.
+        <Sparkles className="size-4 text-primary" />
+        {billingEnabled ? "$4 a month, or $40 a year. Cancel any time from Settings." : "It will be $4 a month, or $40 a year. Free keeps working the whole time."}
       </p>
       <PlanPicker from="upgrade" billingEnabled={billingEnabled} />
     </PageBody>

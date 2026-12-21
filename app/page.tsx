@@ -1,4 +1,5 @@
 import { StubWorld } from "@/components/landing/world/stub-world";
+import { founderSpotsLeft } from "@/lib/plan";
 import { getSession } from "@/lib/session";
 
 // Holds the readable fallback page back while the world starts. If the world has not started
@@ -6,11 +7,11 @@ import { getSession } from "@/lib/session";
 const WAIT = `(function(){var h=document.documentElement;h.classList.add("w-wait");setTimeout(function(){if(!h.classList.contains("sc-ready"))h.classList.remove("w-wait")},2500)})();`;
 
 export default async function Home() {
-  const session = await getSession();
+  const [session, spots] = await Promise.all([getSession(), founderSpotsLeft().catch(() => 0)]);
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: WAIT }} />
-      <StubWorld signedIn={Boolean(session)} />
+      <StubWorld signedIn={Boolean(session)} founderSpots={spots} />
     </>
   );
 }
