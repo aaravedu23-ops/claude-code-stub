@@ -10,8 +10,19 @@ import { cn } from "@/lib/utils";
 
 type Interval = "month" | "year";
 
+const TRIAL_DAYS = 7;
+
 /** Free vs Stub Plus, with a monthly/yearly switch. Used after sign-up and on the upgrade page. */
-export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrade"; billingEnabled: boolean }) {
+export function PlanPicker({
+  from,
+  billingEnabled,
+  trial = false,
+}: {
+  from: "welcome" | "upgrade";
+  billingEnabled: boolean;
+  /** First-time subscriber: checkout starts with a free week. */
+  trial?: boolean;
+}) {
   const router = useRouter();
   const [interval, setInterval] = useState<Interval>("year");
   const [pending, setPending] = useState<"plus" | "free" | null>(null);
@@ -57,7 +68,9 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
             )}
           >
             {i === "month" ? "Monthly" : "Yearly"}
-            {i === "year" ? <span className={cn("ml-1.5 text-xs", interval === i ? "opacity-80" : "text-primary")}>2 months free</span> : null}
+            {i === "year" ? (
+              <span className={cn("ml-1.5 text-xs", interval === i ? "opacity-80" : "text-primary")}>{billingEnabled ? "First year $30" : "2 months free"}</span>
+            ) : null}
           </button>
         ))}
       </div>
@@ -68,13 +81,29 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
             <Sparkles className="size-5 text-primary" />
             <h2 className="text-2xl">Stub Plus</h2>
           </div>
-          <p className="mt-3">
-            <span className="num text-4xl">{interval === "month" ? "$4" : "$40"}</span>
-            <span className="text-muted-foreground"> / {interval}</span>
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {interval === "year" ? "That's $3.33 a month. Cancel any time." : "Cancel any time."}
-          </p>
+          {billingEnabled && interval === "year" ? (
+            <>
+              <p className="mt-3">
+                <span className="num text-4xl">$30</span>
+                <span className="text-muted-foreground"> first year</span>
+                <span className="num ml-2 text-muted-foreground line-through decoration-1">$40</span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">That&apos;s $2.50 a month. Then $40 a year. Cancel any time.</p>
+            </>
+          ) : (
+            <>
+              <p className="mt-3">
+                <span className="num text-4xl">{interval === "month" ? "$4" : "$40"}</span>
+                <span className="text-muted-foreground"> / {interval}</span>
+              </p>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {interval === "year" ? "That's $3.33 a month. Cancel any time." : "Cancel any time."}
+              </p>
+            </>
+          )}
+          {billingEnabled && trial ? (
+            <p className="mt-3 w-fit rounded-full bg-carbon-wash px-2.5 py-1 text-xs font-medium text-primary">Free for the first {TRIAL_DAYS} days</p>
+          ) : null}
           <p className="mt-5 text-sm font-medium">Everything in Free, plus:</p>
           <ul className="mt-3 flex flex-col gap-3">
             {PLUS_FEATURES.map((f) => (
@@ -88,8 +117,17 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
           </ul>
           <Button size="lg" className="mt-6 w-full" onClick={choosePlus} disabled={pending !== null || !billingEnabled}>
             {pending === "plus" ? <Loader2 className="animate-spin" /> : null}
-            {billingEnabled ? `Get Plus for ${interval === "month" ? "$4/month" : "$40/year"}` : "Plus is coming soon"}
+            {!billingEnabled
+              ? "Plus is coming soon"
+              : trial
+                ? `Start my ${TRIAL_DAYS}-day free trial`
+                : `Get Plus for ${interval === "month" ? "$4/month" : "$30 the first year"}`}
           </Button>
+          {billingEnabled && trial ? (
+            <p className="mt-3 text-center text-sm text-muted-foreground" suppressHydrationWarning>
+              Free until {trialEnd()}, then {interval === "month" ? "$4 a month" : "$30 for your first year"}. Cancel before then and you pay nothing.
+            </p>
+          ) : null}
           {error ? (
             <p role="alert" className="mt-3 text-sm text-destructive">
               {error}
@@ -126,6 +164,10 @@ export function PlanPicker({ from, billingEnabled }: { from: "welcome" | "upgrad
       </div>
     </div>
   );
+}
+
+function trialEnd() {
+  return new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toLocaleDateString("en-US", { month: "long", day: "numeric" });
 }
 
 /** Opens Stripe's page for changing plan, updating the card or canceling. */

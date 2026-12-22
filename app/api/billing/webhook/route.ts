@@ -5,8 +5,10 @@ import {
   emailPaymentReceived,
   emailPlanEnded,
   emailRenewalResumed,
+  emailTrialEnding,
 } from "@/lib/billing-emails";
 import { prisma } from "@/lib/db";
+import { LAUNCH_YEAR } from "@/lib/plan";
 import { stripe, syncCustomer } from "@/lib/stripe";
 
 const idOf = (v: string | { id: string } | null | undefined) => (typeof v === "string" ? v : (v?.id ?? null));
@@ -90,11 +92,28 @@ async function handle(event: Stripe.Event) {
       const customerId = idOf(inv.customer);
       if (!customerId || inv.amount_paid <= 0) break;
       const line = inv.lines.data[0];
+      // After a free trial the first real charge is a "cycle" invoice, so count earlier paid invoices instead.
+      const earlier = await stripe!.invoices.list({ customer: customerId, status: "paid", limit: 10 });
+      const first = !earlier.data.some((i) => i.id !== inv.id && i.amount_paid > 0);
       await emailPaymentReceived(customerId, {
         amount: inv.amount_paid,
-        first: inv.billing_reason === "subscription_create",
+        first,
         periodEnd: date(line?.period?.end),
         invoiceUrl: inv.hosted_invoice_url,
+      });
+      break;
+    }
+
+    case "customer.subscription.trial_will_end": {
+      const sub = event.data.object;
+      if (!sub.trial_end || cancelling(sub)) break;
+      const price = sub.items.data[0]?.price;
+      const firstYear = price?.recurring?.interval === "year" && (sub.discounts?.length ?? 0) > 0;
+      await emailTrialEnding(idOf(sub.customer)!, {
+        on: new Date(sub.trial_end * 1000),
+        amount: firstYear ? LAUNCH_YEAR.cents : (price?.unit_amount ?? 0),
+        interval: price?.recurring?.interval,
+        firstYear,
       });
       break;
     }

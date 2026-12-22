@@ -1,6 +1,7 @@
 import { StubWorld } from "@/components/landing/world/stub-world";
 import { founderSpotsLeft } from "@/lib/plan";
 import { getSession } from "@/lib/session";
+import { billingEnabled } from "@/lib/stripe";
 
 // Holds the readable fallback page back while the world starts. If the world has not started
 // after 2.5s (scripts blocked or failed), the copy is shown as a normal page instead of a blank one.
@@ -11,7 +12,7 @@ export default async function Home() {
   return (
     <>
       <script dangerouslySetInnerHTML={{ __html: WAIT }} />
-      <StubWorld signedIn={Boolean(session)} founderSpots={spots} />
+      <StubWorld signedIn={Boolean(session)} founderSpots={spots} offer={billingEnabled} />
     </>
   );
 }

@@ -10,6 +10,17 @@ export const PRICES = {
 } as const;
 export type Interval = keyof typeof PRICES;
 
+/** Days of Plus a first-time subscriber gets before Stripe charges them. Once per person. */
+export const TRIAL_DAYS = 7;
+
+/** Launch price: the first year on the yearly plan costs this, then it renews at the normal yearly price. */
+export const LAUNCH_YEAR = { cents: 3000, label: "$30" } as const;
+
+/** Days of free Plus a friend gets for joining, and the inviter gets for each friend who joins. */
+export const INVITE_DAYS = 30;
+/** Most months of Plus one account can earn from invites. */
+export const MAX_INVITE_REWARDS = 12;
+
 /** Stripe statuses that still count as paid. past_due keeps access while Stripe retries the card. */
 const PAID = new Set(["active", "trialing", "past_due"]);
 
@@ -23,6 +34,12 @@ export type Plan = {
   cancelAtEnd: boolean;
   hasCustomer: boolean;
   planChosen: boolean;
+  /** In Stripe's free trial (Plus now, first charge when the trial ends). */
+  trial: boolean;
+  /** Never subscribed before, so checkout includes the free trial. */
+  trialEligible: boolean;
+  /** Free Plus from invites, until this date. Null when there is none left. */
+  bonusUntil: Date | null;
 };
 
 export async function getPlan(userId: string): Promise<Plan> {
@@ -36,11 +53,13 @@ export async function getPlan(userId: string): Promise<Plan> {
       planInterval: true,
       planPeriodEnd: true,
       planCancelAtEnd: true,
+      bonusPlusUntil: true,
     },
   });
   const paid = !!u?.subscriptionStatus && PAID.has(u.subscriptionStatus);
+  const bonusUntil = u?.bonusPlusUntil && u.bonusPlusUntil.getTime() > Date.now() ? u.bonusPlusUntil : null;
   return {
-    plus: !!u?.founder || paid,
+    plus: !!u?.founder || paid || !!bonusUntil,
     founder: !!u?.founder,
     paid,
     interval: u?.planInterval === "month" || u?.planInterval === "year" ? u.planInterval : null,
@@ -48,6 +67,10 @@ export async function getPlan(userId: string): Promise<Plan> {
     cancelAtEnd: !!u?.planCancelAtEnd,
     hasCustomer: !!u?.stripeCustomerId,
     planChosen: !!u?.planChosen,
+    trial: u?.subscriptionStatus === "trialing",
+    // Any subscription ever (even a canceled one) leaves a status behind, so this is a first-timer.
+    trialEligible: !u?.founder && !u?.subscriptionStatus,
+    bonusUntil,
   };
 }
 

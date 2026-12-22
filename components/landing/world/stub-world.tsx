@@ -80,7 +80,17 @@ const mix = (a: number[], b: number[], u: number) => a.map((x, i) => Math.round(
 const PAPER = [244, 245, 247];
 const NIGHT = [11, 17, 34];
 
-export function StubWorld({ signedIn, founderSpots = 0 }: { signedIn: boolean; /** Founding-member spots still open. */ founderSpots?: number }) {
+export function StubWorld({
+  signedIn,
+  founderSpots = 0,
+  offer = false,
+}: {
+  signedIn: boolean;
+  /** Founding-member spots still open. */
+  founderSpots?: number;
+  /** Plus can be bought, so show the free-trial offer once the founder spots are gone. */
+  offer?: boolean;
+}) {
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -646,6 +656,8 @@ export function StubWorld({ signedIn, founderSpots = 0 }: { signedIn: boolean; /
             <p className="w-c__founder">
               The first 50 accounts get Stub Plus free, for good. {founderSpots === 1 ? "1 spot left." : `${founderSpots} spots left.`}
             </p>
+          ) : !signedIn && offer ? (
+            <p className="w-c__founder">Try Stub Plus free for 7 days. Your first year is $30.</p>
           ) : null}
           <div className="w-c__actions">
             <Link href={ctaHref} className={cn(buttonVariants({ size: "lg" }))}>

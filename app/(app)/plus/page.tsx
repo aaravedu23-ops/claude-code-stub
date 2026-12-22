@@ -1,5 +1,6 @@
-import { Sparkles } from "lucide-react";
+import { Gift, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
 import { PlanPicker } from "@/components/stub/plan-picker";
@@ -20,7 +21,7 @@ const REASONS: Record<string, string> = {
 export default async function PlusPage({ searchParams }: PageProps<"/plus">) {
   const user = await requireUser();
   const plan = await getPlan(user.id);
-  if (plan.plus) redirect("/settings");
+  if (plan.founder || plan.paid) redirect("/settings");
   const { feature } = await searchParams;
   const reason = typeof feature === "string" ? REASONS[feature] : undefined;
 
@@ -40,9 +41,21 @@ export default async function PlusPage({ searchParams }: PageProps<"/plus">) {
       />
       <p className="mb-6 flex items-center gap-2 text-sm text-muted-foreground">
         <Sparkles className="size-4 text-primary" />
-        {billingEnabled ? "$4 a month, or $40 a year. Cancel any time from Settings." : "It will be $4 a month, or $40 a year. Free keeps working the whole time."}
+        {billingEnabled
+          ? `${plan.trialEligible ? "Free for 7 days, then $4" : "$4"} a month, or $30 for your first year on yearly. Cancel any time from Settings.`
+          : "It will be $4 a month, or $40 a year. Free keeps working the whole time."}
       </p>
-      <PlanPicker from="upgrade" billingEnabled={billingEnabled} />
+      <PlanPicker from="upgrade" billingEnabled={billingEnabled} trial={plan.trialEligible} />
+      <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
+        <Gift className="size-4 shrink-0 text-primary" />
+        <span>
+          {plan.bonusUntil ? "Your free month from an invite is on. " : "Rather not pay yet? "}
+          <Link href="/settings#invite" className="font-medium text-primary underline underline-offset-2">
+            Invite a friend
+          </Link>{" "}
+          and you both get a month of Plus free.
+        </span>
+      </p>
     </PageBody>
   );
 }

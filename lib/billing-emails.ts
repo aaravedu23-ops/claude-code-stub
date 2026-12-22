@@ -75,6 +75,21 @@ export async function emailRenewalReminder(to: string, o: { amount: number; on: 
   });
 }
 
+/** Stripe's heads-up a few days before a free trial turns into a paid plan. */
+export async function emailTrialEnding(customerId: string, o: { on: Date; amount: number; interval: string | null | undefined; firstYear: boolean }) {
+  const u = await customer(customerId);
+  if (!u) return;
+  await send(u.email, {
+    subject: `Your Stub Plus free trial ends on ${day(o.on)}`,
+    lines: [
+      `Your free trial of Stub Plus ends on <strong>${day(o.on)}</strong>.`,
+      `Then we'll charge <strong>${money(o.amount)}</strong> to the card you added${o.firstYear ? " for your first year" : ` for your ${plan(o.interval)} plan`}, and Plus keeps going.`,
+      "Don't want it? Cancel in Settings, then Manage billing, before that date and you won't pay anything. Your expenses stay either way.",
+    ],
+    cta: { href: settings(), label: "Manage my plan" },
+  });
+}
+
 export async function emailCancellationConfirmed(customerId: string, o: { until: Date | null }) {
   const u = await customer(customerId);
   if (!u) return;

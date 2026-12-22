@@ -2,7 +2,10 @@ import { Check, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { Logo } from "@/components/logo";
+import { cookies } from "next/headers";
+import { ClaimInvite } from "@/components/stub/invite";
 import { ContinueButton, PlanPicker } from "@/components/stub/plan-picker";
+import { INVITE_COOKIE } from "@/lib/invites";
 import { getPlan } from "@/lib/plan";
 import { PLUS_FEATURES } from "@/lib/plus-features";
 import { requireUser } from "@/lib/session";
@@ -51,10 +54,17 @@ export default async function WelcomePage() {
             <p className="mx-auto mt-3 mb-8 max-w-md text-center text-muted-foreground">
               Start free, or get the AI features with Stub Plus. You can switch any time in Settings.
             </p>
-            <PlanPicker from="welcome" billingEnabled={billingEnabled} />
+            {plan.bonusUntil ? (
+              <p className="mx-auto mb-6 max-w-md rounded-xl border border-primary/20 bg-carbon-wash px-4 py-3 text-center text-sm">
+                Your friend&apos;s invite gave you a month of Stub Plus free, until{" "}
+                {plan.bonusUntil.toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Pick Free below to just use it.
+              </p>
+            ) : null}
+            <PlanPicker from="welcome" billingEnabled={billingEnabled} trial={plan.trialEligible} />
           </>
         )}
       </main>
+      {(await cookies()).has(INVITE_COOKIE) ? <ClaimInvite /> : null}
     </div>
   );
 }

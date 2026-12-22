@@ -57,3 +57,43 @@ export async function syncSubscription(sub: Stripe.Subscription) {
     },
   });
 }
+
+/** True if this customer has ever had a subscription, even one that ended. Free trials are once per person. */
+export async function hasEverSubscribed(customerId: string) {
+  if (!stripe) return false;
+  const { data } = await stripe.subscriptions.list({ customer: customerId, status: "all", limit: 1 });
+  return data.length > 0;
+}
+
+const LAUNCH_COUPON_ID = "stub-plus-first-year";
+let launchCoupon: string | null = null;
+
+/**
+ * The coupon that makes the first year on the yearly plan $30 instead of $40.
+ * Made in Stripe the first time it's needed, so nobody has to set it up by hand.
+ * It lasts 12 months, so it covers the first yearly charge (even after a free trial) and not the renewal.
+ */
+export async function launchCouponId() {
+  if (!stripe || !priceIds.year) return null;
+  if (launchCoupon) return launchCoupon;
+  try {
+    await stripe.coupons.retrieve(LAUNCH_COUPON_ID);
+  } catch {
+    const price = await stripe.prices.retrieve(priceIds.year);
+    const product = typeof price.product === "string" ? price.product : price.product.id;
+    await stripe.coupons.create(
+      {
+        id: LAUNCH_COUPON_ID,
+        name: "Launch price: first year $30",
+        amount_off: 1000,
+        currency: price.currency,
+        duration: "repeating",
+        duration_in_months: 12,
+        applies_to: { products: [product] },
+      },
+      { idempotencyKey: `coupon:${LAUNCH_COUPON_ID}` },
+    );
+  }
+  launchCoupon = LAUNCH_COUPON_ID;
+  return launchCoupon;
+}

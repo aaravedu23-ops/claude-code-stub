@@ -1,7 +1,10 @@
 import { AppNav } from "@/components/stub/app-nav";
 import { ExpenseSheetProvider } from "@/components/stub/expense-sheet";
 import { HelpChat } from "@/components/stub/help-chat";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { ClaimInvite } from "@/components/stub/invite";
+import { INVITE_COOKIE } from "@/lib/invites";
 import { prisma } from "@/lib/db";
 import { billingEnabled } from "@/lib/stripe";
 import { getPlan } from "@/lib/plan";
@@ -56,10 +59,12 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           helpEnabled={helpEnabled}
           plus={plan.plus}
           billing={billingEnabled}
+          trial={plan.trialEligible}
         />
         <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">{children}</main>
       </div>
       {helpEnabled ? <HelpChat /> : null}
+      {(await cookies()).has(INVITE_COOKIE) ? <ClaimInvite /> : null}
     </ExpenseSheetProvider>
   );
 }

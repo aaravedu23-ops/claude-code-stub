@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { appUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
-import { getPlan } from "@/lib/plan";
+import { getPlan, TRIAL_DAYS } from "@/lib/plan";
 import { getSession } from "@/lib/session";
-import { billingEnabled, hasOpenSubscription, priceIds, stripe } from "@/lib/stripe";
+import { billingEnabled, hasEverSubscribed, hasOpenSubscription, launchCouponId, priceIds, stripe } from "@/lib/stripe";
 
 const body = z.object({ interval: z.enum(["month", "year"]), from: z.enum(["welcome", "upgrade"]).default("upgrade") });
 
@@ -17,7 +17,8 @@ export async function POST(request: Request) {
   if (!parsed.success) return Response.json({ error: "Pick monthly or yearly." }, { status: 400 });
 
   const plan = await getPlan(session.user.id);
-  if (plan.plus) return Response.json({ error: "You already have Stub Plus." }, { status: 409 });
+  // Free months from invites don't block buying: they just run alongside.
+  if (plan.founder || plan.paid) return Response.json({ error: "You already have Stub Plus." }, { status: 409 });
 
   const user = await prisma.user.findUniqueOrThrow({ where: { id: session.user.id }, select: { email: true, name: true, stripeCustomerId: true } });
   let customerId = user.stripeCustomerId;
@@ -38,12 +39,19 @@ export async function POST(request: Request) {
 
   const base = appUrl();
   const back = parsed.data.from === "welcome" ? "/welcome" : "/plus";
+  // The free trial is for first-time subscribers only: checked here against Stripe, not just the page.
+  const trial = plan.trialEligible && !(user.stripeCustomerId && (await hasEverSubscribed(customerId)));
+  // Yearly gets the launch price. Stripe allows a set discount or a promo code box, not both.
+  const coupon = parsed.data.interval === "year" ? await launchCouponId() : null;
   const checkout = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
     client_reference_id: session.user.id,
     line_items: [{ price: priceIds[parsed.data.interval]!, quantity: 1 }],
-    allow_promotion_codes: true,
+    ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
+    ...(trial
+      ? { subscription_data: { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } }
+      : {}),
     success_url: `${base}/settings?plus=welcome`,
     cancel_url: `${base}${back}`,
   });

@@ -26,6 +26,7 @@ export function AppNav({
   helpEnabled = false,
   plus = false,
   billing = false,
+  trial = false,
 }: {
   user: { name: string; email: string; image: string | null };
   helpEnabled?: boolean;
@@ -33,6 +34,8 @@ export function AppNav({
   plus?: boolean;
   /** Plus can be bought right now. Until then the card says it's coming soon. */
   billing?: boolean;
+  /** Never subscribed, so Plus starts with a free week. */
+  trial?: boolean;
 }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -111,12 +114,14 @@ export function AppNav({
           >
             <p className="flex items-center gap-1.5 text-sm font-medium">
               <Sparkles className="size-3.5 text-primary" />
-              Get Stub Plus
+              {billing && trial ? "Try Stub Plus free" : "Get Stub Plus"}
               {billing ? null : (
                 <span className="ml-auto rounded-full bg-card px-1.5 py-0.5 text-[0.65rem] font-normal text-muted-foreground">Soon</span>
               )}
             </p>
-            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">AI receipt scanning, budgets and exports.</p>
+            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+              {billing && trial ? "7 days free. AI receipt scanning, budgets and exports." : "AI receipt scanning, budgets and exports."}
+            </p>
           </Link>
         )}
         <div className={cn("flex items-center gap-2.5 border-t px-1 pt-4", plus && "mt-auto")}>

@@ -26,7 +26,8 @@ export async function GET(request: Request) {
     const users = await prisma.user.findMany({
       where: {
         planInterval: interval,
-        subscriptionStatus: { in: ["active", "trialing"] },
+        // Trials get their own email from Stripe's trial_will_end event instead.
+        subscriptionStatus: "active",
         planCancelAtEnd: false,
         planPeriodEnd: { gt: new Date(now), lte: new Date(now + LEAD_DAYS[interval] * DAY) },
       },

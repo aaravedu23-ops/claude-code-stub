@@ -35,6 +35,14 @@ model User {
   planCancelAtEnd      Boolean   @default(false)
   /// The planPeriodEnd we already sent a renewal reminder for.
   renewalRemindedFor   DateTime?
+  /// Code in this user's invite link (/invite/<code>). Made the first time they open Settings.
+  inviteCode           String?   @unique
+  /// The user whose invite link this account signed up with.
+  invitedById          String?
+  /// Free Plus from invites lasts until this time.
+  bonusPlusUntil       DateTime?
+  /// Months of Plus this user has earned by inviting friends (capped).
+  inviteRewards        Int       @default(0)
 
   sessions     Session[]
   accounts     Account[]
