@@ -71,7 +71,9 @@ async function handle(event: Stripe.Event) {
       const customerId = idOf(sub.customer)!;
       const periodEnd = date(sub.items.data[0]?.current_period_end);
       const changed = "cancel_at_period_end" in before || "cancel_at" in before;
-      if (changed && cancelling(sub) && !cancelling(before)) {
+      // Our own update applying "auto-renew off" from checkout changes metadata too: no "you canceled" email for that.
+      const fromCheckout = "metadata" in before && sub.metadata?.auto_renew === "applied";
+      if (changed && cancelling(sub) && !cancelling(before) && !fromCheckout) {
         await emailCancellationConfirmed(customerId, { until: date(sub.cancel_at) ?? periodEnd });
       } else if (changed && !cancelling(sub) && cancelling(before)) {
         await emailRenewalResumed(customerId, { on: periodEnd });

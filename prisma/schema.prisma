@@ -35,6 +35,8 @@ model User {
   planCancelAtEnd      Boolean   @default(false)
   /// The planPeriodEnd we already sent a renewal reminder for.
   renewalRemindedFor   DateTime?
+  /// The planPeriodEnd we already sent a "your plan is ending" reminder for.
+  endRemindedFor       DateTime?
   /// Code in this user's invite link (/invite/<code>). Made the first time they open Settings.
   inviteCode           String?   @unique
   /// The user whose invite link this account signed up with.

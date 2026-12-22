@@ -1,10 +1,12 @@
-import { emailRenewalReminder } from "@/lib/billing-emails";
+import { emailPlanEnding, emailRenewalReminder } from "@/lib/billing-emails";
 import { prisma } from "@/lib/db";
 import { PRICES } from "@/lib/plan";
 
 const DAY = 24 * 60 * 60 * 1000;
 /** How many days before renewal each plan gets its reminder. */
 const LEAD_DAYS = { month: 3, year: 30 } as const;
+/** Days before a plan that won't renew ends that its owner gets a heads-up. */
+const ENDING_LEAD_DAYS = 3;
 
 /**
  * Runs once a day (vercel.json). Emails everyone whose paid plan renews soon:
@@ -46,6 +48,28 @@ export async function GET(request: Request) {
         failed.push(u.id);
         console.error(`Renewal reminder for ${u.id} failed`, e);
       }
+    }
+  }
+
+  // Plans (and trials) set not to renew: a heads-up 3 days before Plus ends.
+  const ending = await prisma.user.findMany({
+    where: {
+      subscriptionStatus: { in: ["active", "trialing"] },
+      planCancelAtEnd: true,
+      planPeriodEnd: { gt: new Date(now), lte: new Date(now + ENDING_LEAD_DAYS * DAY) },
+    },
+    select: { id: true, email: true, planPeriodEnd: true, endRemindedFor: true, subscriptionStatus: true },
+  });
+  for (const u of ending) {
+    const on = u.planPeriodEnd!;
+    if (u.endRemindedFor?.getTime() === on.getTime()) continue;
+    try {
+      await prisma.user.update({ where: { id: u.id }, data: { endRemindedFor: on } });
+      await emailPlanEnding(u.email, { on, trial: u.subscriptionStatus === "trialing" });
+      sent++;
+    } catch (e) {
+      failed.push(u.id);
+      console.error(`Plan-ending reminder for ${u.id} failed`, e);
     }
   }
 

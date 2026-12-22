@@ -5,7 +5,12 @@ import { getPlan, TRIAL_DAYS } from "@/lib/plan";
 import { getSession } from "@/lib/session";
 import { billingEnabled, hasEverSubscribed, hasOpenSubscription, launchCouponId, priceIds, stripe } from "@/lib/stripe";
 
-const body = z.object({ interval: z.enum(["month", "year"]), from: z.enum(["welcome", "upgrade"]).default("upgrade") });
+const body = z.object({
+  interval: z.enum(["month", "year"]),
+  from: z.enum(["welcome", "upgrade"]).default("upgrade"),
+  /** Off: the plan ends after the first period (or the trial) instead of renewing. */
+  autoRenew: z.boolean().default(true),
+});
 
 /** Starts a Stripe Checkout for Stub Plus and returns the URL to send the browser to. */
 export async function POST(request: Request) {
@@ -49,9 +54,10 @@ export async function POST(request: Request) {
     client_reference_id: session.user.id,
     line_items: [{ price: priceIds[parsed.data.interval]!, quantity: 1 }],
     ...(coupon ? { discounts: [{ coupon }] } : { allow_promotion_codes: true }),
-    ...(trial
-      ? { subscription_data: { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } }
-      : {}),
+    subscription_data: {
+      ...(trial ? { trial_period_days: TRIAL_DAYS, trial_settings: { end_behavior: { missing_payment_method: "cancel" as const } } } : {}),
+      ...(parsed.data.autoRenew ? {} : { metadata: { auto_renew: "off" } }),
+    },
     success_url: `${base}/settings?plus=welcome`,
     cancel_url: `${base}${back}`,
   });

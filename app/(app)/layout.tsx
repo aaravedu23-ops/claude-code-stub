@@ -1,6 +1,7 @@
 import { AppNav } from "@/components/stub/app-nav";
 import { ExpenseSheetProvider } from "@/components/stub/expense-sheet";
 import { HelpChat } from "@/components/stub/help-chat";
+import { PlanReminder, planReminder } from "@/components/stub/plan-reminder";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ClaimInvite } from "@/components/stub/invite";
@@ -51,6 +52,8 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
   // It's also a Stub Plus feature.
   const helpEnabled = plan.plus && process.env.HELP_CHAT === "on" && !!(process.env.ANTHROPIC_API_KEY || process.env.ANTHROPIC_AUTH_TOKEN);
 
+  const reminder = planReminder(plan);
+
   return (
     <ExpenseSheetProvider categories={categories} cards={cards} merchants={merchants.map((m) => ({ name: m.merchant, categoryId: m.categoryId }))}>
       <div className="flex min-h-full flex-1">
@@ -61,7 +64,10 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
           billing={billingEnabled}
           trial={plan.trialEligible}
         />
-        <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">{children}</main>
+        <main className="min-w-0 flex-1 pt-14 pb-24 md:pt-0 md:pb-0">
+          {reminder ? <PlanReminder text={reminder} /> : null}
+          {children}
+        </main>
       </div>
       {helpEnabled ? <HelpChat /> : null}
       {(await cookies()).has(INVITE_COOKIE) ? <ClaimInvite /> : null}

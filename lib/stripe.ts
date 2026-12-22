@@ -39,8 +39,19 @@ export async function syncCustomer(customerId: string) {
   if (sub) await syncSubscription(sub);
 }
 
+/**
+ * Turned auto-renew off at checkout: Stripe Checkout can't do that itself, so the choice rides along
+ * as metadata and is applied here, once. Changing it later in Manage billing isn't undone.
+ */
+async function applyAutoRenewChoice(sub: Stripe.Subscription) {
+  if (!stripe || sub.metadata?.auto_renew !== "off" || sub.cancel_at_period_end) return sub;
+  if (sub.status !== "active" && sub.status !== "trialing") return sub;
+  return stripe.subscriptions.update(sub.id, { cancel_at_period_end: true, metadata: { auto_renew: "applied" } });
+}
+
 /** Copies a Stripe subscription onto the user who owns its customer. */
-export async function syncSubscription(sub: Stripe.Subscription) {
+export async function syncSubscription(input: Stripe.Subscription) {
+  const sub = await applyAutoRenewChoice(input);
   const customerId = typeof sub.customer === "string" ? sub.customer : sub.customer.id;
   const item = sub.items.data[0];
   const interval = item?.price.recurring?.interval;

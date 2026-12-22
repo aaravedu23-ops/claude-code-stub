@@ -25,6 +25,7 @@ export function PlanPicker({
 }) {
   const router = useRouter();
   const [interval, setInterval] = useState<Interval>("year");
+  const [autoRenew, setAutoRenew] = useState(true);
   const [pending, setPending] = useState<"plus" | "free" | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -34,7 +35,7 @@ export function PlanPicker({
     const res = await fetch("/api/billing/checkout", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ interval, from }),
+      body: JSON.stringify({ interval, from, autoRenew }),
     }).catch(() => null);
     const body = await res?.json().catch(() => null);
     if (res?.ok && body?.url) {
@@ -123,7 +124,22 @@ export function PlanPicker({
                 ? `Start my ${TRIAL_DAYS}-day free trial`
                 : `Get Plus for ${interval === "month" ? "$4/month" : "$30 the first year"}`}
           </Button>
-          {billingEnabled && trial ? (
+          {billingEnabled ? (
+            <label className="mt-4 flex cursor-pointer items-start gap-2.5 rounded-xl border bg-background/60 px-3.5 py-3 text-sm">
+              <input type="checkbox" className="mt-0.5 size-4 accent-primary" checked={autoRenew} onChange={(e) => setAutoRenew(e.target.checked)} />
+              <span>
+                <span className="font-medium">Renew automatically</span>
+                <span className="block text-muted-foreground">
+                  {autoRenew
+                    ? `Keeps Plus going each ${interval}. Turn it off any time in Settings.`
+                    : trial
+                      ? "Off: Plus ends when the free trial ends. You won't be charged."
+                      : `Off: Plus ends after one ${interval}. You won't be charged again.`}
+                </span>
+              </span>
+            </label>
+          ) : null}
+          {billingEnabled && trial && autoRenew ? (
             <p className="mt-3 text-center text-sm text-muted-foreground" suppressHydrationWarning>
               Free until {trialEnd()}, then {interval === "month" ? "$4 a month" : "$30 for your first year"}. Cancel before then and you pay nothing.
             </p>
@@ -134,7 +150,7 @@ export function PlanPicker({
             </p>
           ) : null}
           <p className="mt-3 text-center text-xs text-muted-foreground">
-            Secure checkout by Stripe. Stub never sees your card number. Renews until you cancel. See the{" "}
+            Secure checkout by Stripe. Stub never sees your card number. {autoRenew ? "Renews until you cancel." : "Won't renew."} See the{" "}
             <Link href="/terms" className="underline underline-offset-2">Terms</Link> and{" "}
             <Link href="/refunds" className="underline underline-offset-2">Refund Policy</Link>.
           </p>

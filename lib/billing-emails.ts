@@ -90,6 +90,19 @@ export async function emailTrialEnding(customerId: string, o: { on: Date; amount
   });
 }
 
+/** Sent by the daily job a few days before a plan that won't renew (or a trial with renewal off) ends. */
+export async function emailPlanEnding(to: string, o: { on: Date; trial: boolean }) {
+  await send(to, {
+    subject: `Your Stub Plus ${o.trial ? "trial" : "plan"} ends on ${day(o.on)}`,
+    lines: [
+      `Your Stub Plus ${o.trial ? "free trial" : "plan"} ends on <strong>${day(o.on)}</strong>. It won't renew, so you won't be charged.`,
+      "After that your account switches to Free. All your expenses, cards and categories stay.",
+      "Want to keep Plus? Open Settings, then Manage billing, and turn renewal back on before that date.",
+    ],
+    cta: { href: settings(), label: "Keep Stub Plus" },
+  });
+}
+
 export async function emailCancellationConfirmed(customerId: string, o: { until: Date | null }) {
   const u = await customer(customerId);
   if (!u) return;

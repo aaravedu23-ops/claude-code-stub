@@ -32,7 +32,7 @@ export default function TermsPage() {
         <li>Stub Plus is an optional subscription: $4 a month or $40 a year, plus any tax that applies. While the launch offer runs, your first year on the yearly plan is $30; it renews at $40.</li>
         <li>Your first Stub Plus subscription starts with a 7-day free trial. You add a card, and you&apos;re charged when the trial ends unless you cancel before then. One free trial per person.</li>
         <li>Payments are handled by Stripe. Stub never sees or stores your full card number.</li>
-        <li>Your subscription renews automatically until you cancel. Cancel any time in Settings → Manage billing.</li>
+        <li>Your subscription renews automatically until you cancel, unless you turn off &ldquo;Renew automatically&rdquo; at checkout. Cancel any time in Settings → Manage billing. We email you before a trial ends, before a plan renews, and before a plan that won&apos;t renew ends.</li>
         <li>When you cancel, you keep Plus until the end of the period you paid for. Refunds are covered by the <Link href="/refunds">Refund Policy</Link>.</li>
         <li>Founding members (the first 50 accounts ever made on Stub) get Plus free for as long as Stub runs. Accounts made after the first 50 don&apos;t qualify, even if earlier accounts are deleted.</li>
         <li>Invites: when someone makes a new account with your invite link, they get 7 days of Plus free. You get 30 days of Plus free too, or a $4 credit on your bill if you already pay, for up to 12 friends. Rewards have no cash value, and rewards from fake or duplicate accounts can be removed.</li>
