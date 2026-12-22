@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 
-/** Uses a pending invite right after sign-up, then refreshes so the free month shows. */
+/** Uses a pending invite right after sign-up, then refreshes so the free week shows. */
 export function ClaimInvite() {
   const router = useRouter();
   const sent = useRef(false);
@@ -26,7 +26,7 @@ export function InviteLink({ url }: { url: string }) {
   async function copy() {
     const share = typeof navigator !== "undefined" && "share" in navigator && window.matchMedia("(pointer: coarse)").matches;
     if (share) {
-      await navigator.share({ title: "Stub", text: "Track your spending with Stub. We both get a month of Stub Plus free:", url }).catch(() => null);
+      await navigator.share({ title: "Stub", text: "Track your spending with Stub. Sign up with my link and get a week of Stub Plus free:", url }).catch(() => null);
       return;
     }
     await navigator.clipboard.writeText(url).catch(() => null);

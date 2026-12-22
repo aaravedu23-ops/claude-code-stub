@@ -35,7 +35,7 @@ export default function TermsPage() {
         <li>Your subscription renews automatically until you cancel. Cancel any time in Settings → Manage billing.</li>
         <li>When you cancel, you keep Plus until the end of the period you paid for. Refunds are covered by the <Link href="/refunds">Refund Policy</Link>.</li>
         <li>Founding members (the first 50 accounts ever made on Stub) get Plus free for as long as Stub runs. Accounts made after the first 50 don&apos;t qualify, even if earlier accounts are deleted.</li>
-        <li>Invites: when someone makes a new account with your invite link, they get 30 days of Plus free. You get 30 days of Plus free too, or a $4 credit on your bill if you already pay, for up to 12 friends. Rewards have no cash value, and rewards from fake or duplicate accounts can be removed.</li>
+        <li>Invites: when someone makes a new account with your invite link, they get 7 days of Plus free. You get 30 days of Plus free too, or a $4 credit on your bill if you already pay, for up to 12 friends. Rewards have no cash value, and rewards from fake or duplicate accounts can be removed.</li>
         <li>If prices change, existing subscribers are told by email at least 30 days before the change applies to them.</li>
       </ul>
 

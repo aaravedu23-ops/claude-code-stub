@@ -18,6 +18,8 @@ export const LAUNCH_YEAR = { cents: 3000, label: "$30" } as const;
 
 /** Days of free Plus a friend gets for joining, and the inviter gets for each friend who joins. */
 export const INVITE_DAYS = 30;
+/** Days of free Plus the invited friend gets (the inviter still gets INVITE_DAYS). */
+export const FRIEND_DAYS = 7;
 /** Most months of Plus one account can earn from invites. */
 export const MAX_INVITE_REWARDS = 12;
 

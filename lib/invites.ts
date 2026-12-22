@@ -3,7 +3,7 @@ import { randomBytes } from "node:crypto";
 import { appUrl } from "@/lib/app-url";
 import { prisma } from "@/lib/db";
 import { emailShell, sendEmail } from "@/lib/email";
-import { INVITE_DAYS, MAX_INVITE_REWARDS, PRICES } from "@/lib/plan";
+import { FRIEND_DAYS, INVITE_DAYS, MAX_INVITE_REWARDS, PRICES } from "@/lib/plan";
 import { stripe } from "@/lib/stripe";
 
 /** Cookie that carries an invite code from /invite/<code> through sign-up. */
@@ -39,10 +39,10 @@ export async function getInviteCode(userId: string) {
 
 export const inviteUrl = (code: string) => `${appUrl()}/invite/${code}`;
 
-const later = (from: Date | null | undefined) => new Date(Math.max(Date.now(), from?.getTime() ?? 0) + INVITE_DAYS * DAY);
+const later = (from: Date | null | undefined, days = INVITE_DAYS) => new Date(Math.max(Date.now(), from?.getTime() ?? 0) + days * DAY);
 
 /**
- * Gives a brand-new account its free month from a friend's invite, and rewards the friend.
+ * Gives a brand-new account its free week from a friend's invite, and rewards the friend.
  * The friend gets a month of free Plus, or a month's credit on their bill if they already pay.
  * Founders already have Plus, so they get nothing extra. Returns true if the invite was used.
  */
@@ -61,7 +61,7 @@ export async function claimInvite(userId: string, code: string) {
   // Mark the claim first; the where clause makes a double claim a no-op.
   const claimed = await prisma.user.updateMany({
     where: { id: userId, invitedById: null },
-    data: { invitedById: inviter.id, ...(me.founder ? {} : { bonusPlusUntil: later(me.bonusPlusUntil) }) },
+    data: { invitedById: inviter.id, ...(me.founder ? {} : { bonusPlusUntil: later(me.bonusPlusUntil, FRIEND_DAYS) }) },
   });
   if (claimed.count === 0) return false;
 

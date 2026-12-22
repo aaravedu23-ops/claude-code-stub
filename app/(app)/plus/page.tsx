@@ -49,11 +49,11 @@ export default async function PlusPage({ searchParams }: PageProps<"/plus">) {
       <p className="mt-6 flex items-center justify-center gap-2 text-center text-sm text-muted-foreground">
         <Gift className="size-4 shrink-0 text-primary" />
         <span>
-          {plan.bonusUntil ? "Your free month from an invite is on. " : "Rather not pay yet? "}
+          {plan.bonusUntil ? "Your free week from an invite is on. " : "Rather not pay yet? "}
           <Link href="/settings#invite" className="font-medium text-primary underline underline-offset-2">
             Invite a friend
           </Link>{" "}
-          and you both get a month of Plus free.
+          to get a free month of Plus. They get a free week.
         </span>
       </p>
     </PageBody>

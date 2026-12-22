@@ -93,7 +93,7 @@ function PlanSection({ plan }: { plan: Plan }) {
         : `Renews ${day(plan.periodEnd)}.`
       : "Active.";
   } else if (plan.bonusUntil) {
-    title = "Stub Plus · Free month from an invite";
+    title = "Stub Plus · Free from an invite";
     detail = `Plus is free until ${day(plan.bonusUntil)}. After that you're back on Free, unless you upgrade.`;
   } else {
     title = "Free";
@@ -131,10 +131,10 @@ function PlanSection({ plan }: { plan: Plan }) {
 
 function InviteSection({ url, plan, invited, rewards }: { url: string; plan: Plan; invited: number; rewards: number }) {
   const lead = plan.founder
-    ? "Give a friend a month of Stub Plus free. You already have Plus for life, so this one's all theirs."
+    ? "Give a friend a free week of Stub Plus. You already have Plus for life, so this one's all theirs."
     : plan.paid
-      ? `Give a friend a month of Stub Plus free. When they sign up, you get $4 off your next bill (up to ${MAX_INVITE_REWARDS} friends).`
-      : `Give a friend a month of Stub Plus free, and get a free month yourself when they sign up (up to ${MAX_INVITE_REWARDS} friends).`;
+      ? `Give a friend a free week of Stub Plus. When they sign up, you get $4 off your next bill (up to ${MAX_INVITE_REWARDS} friends).`
+      : `Give a friend a free week of Stub Plus, and get a free month yourself when they sign up (up to ${MAX_INVITE_REWARDS} friends).`;
   return (
     <section id="invite" className="mb-8 scroll-mt-20 rounded-2xl border bg-card p-5">
       <p className="flex items-center gap-2 text-lg font-medium">

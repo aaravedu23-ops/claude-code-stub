@@ -28,7 +28,7 @@ export default async function SignInPage({ searchParams }: PageProps<"/sign-in">
         <div className="w-full max-w-sm">
           {invited ? (
             <p className="mb-6 flex items-start gap-2 rounded-xl border border-primary/20 bg-carbon-wash px-4 py-3 text-sm">
-              <Gift className="mt-0.5 size-4 shrink-0 text-primary" />A friend invited you. Make your account and you both get a month of Stub Plus free.
+              <Gift className="mt-0.5 size-4 shrink-0 text-primary" />A friend invited you. Make your account and get a week of Stub Plus free.
             </p>
           ) : null}
           <SignInForm

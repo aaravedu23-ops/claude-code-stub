@@ -56,7 +56,7 @@ export default async function WelcomePage() {
             </p>
             {plan.bonusUntil ? (
               <p className="mx-auto mb-6 max-w-md rounded-xl border border-primary/20 bg-carbon-wash px-4 py-3 text-center text-sm">
-                Your friend&apos;s invite gave you a month of Stub Plus free, until{" "}
+                Your friend&apos;s invite gave you a week of Stub Plus free, until{" "}
                 {plan.bonusUntil.toLocaleDateString("en-US", { month: "long", day: "numeric" })}. Pick Free below to just use it.
               </p>
             ) : null}
