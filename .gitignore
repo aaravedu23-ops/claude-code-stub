@@ -51,3 +51,6 @@ next-env.d.ts
 
 # screenshots
 /temporary screenshots/
+
+.vercel
+.env*
