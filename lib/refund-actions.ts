@@ -5,7 +5,7 @@ import { z } from "zod";
 import { isAdmin } from "@/lib/admin";
 import { emailRefundApproved, emailRefundDenied, emailRefundReceived, emailRefundToOwner } from "@/lib/billing-emails";
 import { prisma } from "@/lib/db";
-import { listCharges } from "@/lib/refunds";
+import { listCharges, REFUND_REASONS, REFUND_WINDOW_DAYS, renewalRefundable } from "@/lib/refunds";
 import { requireUser } from "@/lib/session";
 import { stripe } from "@/lib/stripe";
 
@@ -13,7 +13,7 @@ type Result = { ok: true } | { ok: false; error: string };
 
 const requestSchema = z.object({
   invoiceId: z.string().min(1, "Pick the charge you want refunded."),
-  reason: z.enum(["changed_mind", "after_cancel"], { message: "Pick a reason." }),
+  reason: z.enum(REFUND_REASONS, { message: "Pick a reason." }),
   details: z.string().trim().max(1000, "Keep the details under 1,000 characters.").optional(),
   canceledOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional().or(z.literal("")),
 });
@@ -31,6 +31,10 @@ export async function requestRefund(input: z.input<typeof requestSchema>): Promi
   if (!charge) return { ok: false, error: "That charge isn't on your account." };
   if (charge.request === "pending") return { ok: false, error: "You already asked for a refund of this charge. It's being reviewed." };
   if (charge.request === "approved") return { ok: false, error: "This charge was already refunded." };
+  if (reason === "yearly_renewal" && !renewalRefundable(charge)) {
+    return { ok: false, error: `Only a yearly plan's renewal can be refunded this way, within ${REFUND_WINDOW_DAYS} days of the charge. See the Refund Policy.` };
+  }
+  if (reason === "other" && !details) return { ok: false, error: "Tell us which law or situation applies." };
 
   await prisma.refundRequest.create({
     data: {

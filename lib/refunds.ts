@@ -3,8 +3,20 @@ import type Stripe from "stripe";
 import { prisma } from "@/lib/db";
 import { stripe } from "@/lib/stripe";
 
-/** Change-of-mind refunds are allowed this many days after a charge. */
+/** A yearly renewal can be refunded this many days after it's charged. */
 export const REFUND_WINDOW_DAYS = 7;
+
+/** Reasons a refund can be asked for. "changed_mind" is from the old policy and only shows on old requests. */
+export const REFUND_REASONS = ["after_cancel", "double_charge", "yearly_renewal", "other"] as const;
+export type RefundReason = (typeof REFUND_REASONS)[number];
+
+export const REASON_LABEL: Record<string, string> = {
+  after_cancel: "Charged after canceling",
+  double_charge: "Charged twice for the same period",
+  yearly_renewal: "Yearly plan renewed",
+  other: "Other (says the law requires a refund)",
+  changed_mind: "Changed their mind (old policy)",
+};
 const DAY = 24 * 60 * 60 * 1000;
 
 export type Charge = {
@@ -12,6 +24,10 @@ export type Charge = {
   paymentIntentId: string;
   amount: number;
   chargedAt: Date;
+  /** A yearly plan's charge (paid period longer than ~10 months). */
+  yearly: boolean;
+  /** The first paid charge on the account (so not a renewal). */
+  first: boolean;
   /** Status of an existing refund request for this charge, if any. */
   request: "pending" | "approved" | "denied" | null;
 };
@@ -32,13 +48,16 @@ export async function listCharges(userId: string): Promise<Charge[]> {
   const u = await prisma.user.findUnique({ where: { id: userId }, select: { stripeCustomerId: true } });
   if (!stripe || !u?.stripeCustomerId) return [];
   const since = Math.floor((Date.now() - 90 * DAY) / 1000);
-  const invoices = await stripe.invoices.list({
+  // Read further back than 90 days so the very first paid charge is known (a renewal is any charge after it).
+  const all = await stripe.invoices.list({
     customer: u.stripeCustomerId,
     status: "paid",
-    created: { gte: since },
-    limit: 24,
+    limit: 36,
     expand: ["data.payments"],
   });
+  const paidOldestFirst = all.data.filter((i) => i.amount_paid > 0).sort((a, b) => a.created - b.created);
+  const firstId = paidOldestFirst[0]?.id;
+  const invoices = { data: all.data.filter((i) => i.created >= since) };
   const requests = await prisma.refundRequest.findMany({
     where: { userId, invoiceId: { in: invoices.data.map((i) => i.id!) } },
     orderBy: { createdAt: "desc" },
@@ -58,6 +77,11 @@ export async function listCharges(userId: string): Promise<Charge[]> {
         paymentIntentId: pi,
         amount: i.amount_paid,
         chargedAt: new Date((i.status_transitions?.paid_at ?? i.created) * 1000),
+        yearly: (() => {
+          const p = i.lines.data[0]?.period;
+          return !!p && p.end - p.start > 300 * 24 * 60 * 60;
+        })(),
+        first: i.id === firstId,
         request: status === "pending" || status === "approved" || status === "denied" ? status : null,
       }];
     });
@@ -76,3 +100,10 @@ export async function cancellationFor(invoiceId: string): Promise<Date | null> {
     return null;
   }
 }
+
+/** Whether a charge can be refunded as a yearly renewal: a yearly charge that isn't the first, asked within the window. */
+export const renewalRefundable = (c: Pick<Charge, "yearly" | "first" | "chargedAt">, at = new Date()) => c.yearly && !c.first && withinWindow(c.chargedAt, at);
+
+/** Another paid charge within 25 days of this one, which is what a double charge looks like. */
+export const duplicateOf = (c: Pick<Charge, "invoiceId" | "chargedAt">, all: Pick<Charge, "invoiceId" | "chargedAt">[]) =>
+  all.find((o) => o.invoiceId !== c.invoiceId && Math.abs(o.chargedAt.getTime() - c.chargedAt.getTime()) < 25 * DAY) ?? null;

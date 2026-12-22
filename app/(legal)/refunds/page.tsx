@@ -15,16 +15,37 @@ export default function RefundsPage() {
         month or year you already paid for.
       </p>
 
+      <h2>Try it free first</h2>
+      <p>
+        Your first Stub Plus subscription starts with a 7-day free trial. Cancel during the trial and you pay nothing. We&apos;ll email
+        you before the trial ends.
+      </p>
+
       <h2>Refunds</h2>
+      <p>
+        All charges are final. We don&apos;t give refunds if you change your mind, pick the wrong plan, or stop using Stub. We give a
+        full refund only in these cases:
+      </p>
       <ul>
-        <li>Changed your mind? Ask within 7 days of a charge for a full refund of that charge.</li>
-        <li>After 7 days, charges aren&apos;t refunded, including charges you made by mistake (for example, picking the wrong plan). You keep Plus until the period ends.</li>
-        <li>Charged after you canceled? That&apos;s an error on Stub&apos;s side, and you&apos;ll get a full refund once it&apos;s confirmed.</li>
+        <li>
+          <strong>Charged after you canceled.</strong> That&apos;s our mistake.
+        </li>
+        <li>
+          <strong>Charged twice for the same period.</strong>
+        </li>
+        <li>
+          <strong>Yearly renewals.</strong> If your yearly plan renews and you didn&apos;t mean to keep it, ask within 7 days of the
+          renewal charge. This doesn&apos;t cover your first yearly charge or monthly plans.
+        </li>
+        <li>
+          <strong>When the law requires it.</strong>
+        </li>
       </ul>
+      <p>A refund is for the amount you actually paid, including any discount. A refund also ends your Stub Plus plan.</p>
 
       <h2>How to ask</h2>
       <p>
-        Sign in and go to Settings → Request a refund. Pick the charge from your payment history and choose the reason. You&apos;ll get an
+        Sign in and go to Settings → Request a refund. Pick the charge from your payment history and choose the reason that applies. You&apos;ll get an
         email when it&apos;s reviewed, usually within a few days.
       </p>
 
@@ -37,8 +58,7 @@ export default function RefundsPage() {
       </ul>
       <p>
         Can&apos;t sign in? Email <Contact /> from the address on your Stub account with the charge&apos;s date, amount and the last four
-        digits of the card. Approved refunds go back to the card you paid with and usually show up within 5 to 10 business days. A refund
-        also ends your Stub Plus plan.
+        digits of the card. Approved refunds go back to the card you paid with and usually show up within 5 to 10 business days.
       </p>
     </>
   );

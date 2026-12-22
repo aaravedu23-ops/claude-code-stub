@@ -140,7 +140,7 @@ export async function emailRefundToOwner(o: { email: string; amount: number; rea
   for (const to of ADMINS) {
     await send(to, {
       subject: `New refund request: ${money(o.amount)}`,
-      lines: [`${escape(o.email)} asked for a refund of <strong>${money(o.amount)}</strong> (${o.reason === "after_cancel" ? "charged after canceling" : "changed their mind"}).`],
+      lines: [`${escape(o.email)} asked for a refund of <strong>${money(o.amount)}</strong> (${({ after_cancel: "charged after canceling", double_charge: "charged twice", yearly_renewal: "yearly renewal", other: "other" } as Record<string, string>)[o.reason] ?? o.reason}).`],
       cta: { href: `${appUrl()}/admin/refunds`, label: "Review it" },
     });
   }

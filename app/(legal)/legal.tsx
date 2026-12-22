@@ -4,4 +4,4 @@ export function Contact() {
   return email ? <a href={`mailto:${email}`}>{email}</a> : <>the contact address in any email from Stub</>;
 }
 
-export const UPDATED = "December 8, 2026";
+export const UPDATED = "December 21, 2026";

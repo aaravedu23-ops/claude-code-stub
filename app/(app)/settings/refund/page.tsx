@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageBody, PageHeader } from "@/components/stub/page-header";
 import { RefundForm } from "@/components/stub/refund-form";
-import { listCharges, REFUND_WINDOW_DAYS, withinWindow } from "@/lib/refunds";
+import { listCharges, REFUND_WINDOW_DAYS, renewalRefundable } from "@/lib/refunds";
 import { requireUser } from "@/lib/session";
 
 export const metadata: Metadata = { title: "Request a refund", robots: { index: false, follow: false } };
@@ -18,7 +18,7 @@ export default async function RefundRequestPage() {
     <PageBody className="max-w-2xl">
       <PageHeader
         title="Request a refund"
-        description="Pick the Stub Plus charge and tell us why. Your payment history comes straight from Stripe, so that's the proof."
+        description="Charges are final, except for billing mistakes and yearly renewals you didn't mean to keep. Your payment history comes straight from Stripe, so that's the proof."
       />
       {charges.length === 0 ? (
         <div className="rounded-2xl border bg-card p-5 text-sm">
@@ -37,7 +37,7 @@ export default async function RefundRequestPage() {
           charges={charges.map((c) => ({
             invoiceId: c.invoiceId,
             label: label(c.amount, c.chargedAt),
-            withinWindow: withinWindow(c.chargedAt),
+            renewalOk: renewalRefundable(c),
             request: c.request,
           }))}
         />
